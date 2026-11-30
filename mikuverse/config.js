@@ -1,6 +1,7 @@
-// Copy these values from your Supabase project settings.
-// Keep the anon/publishable key here only; NEVER put a service_role key in frontend code.
+// Supabase browser configuration.
+// The publishable/anon key is intended for public client-side use.
+// NEVER put a service_role or secret key in this file.
 window.MIKUVERSE_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://eheqtqdxwmmcrusobdgc.supabase.co",
+  supabaseAnonKey: "sb_publishable_RvTRnm31R1GuHUl4s1oCKw_iyur_gXO"
 };
