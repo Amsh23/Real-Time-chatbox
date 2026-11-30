@@ -48,12 +48,19 @@
       <div class="watch-panel">
         <div class="panel-heading"><div><div class="eyebrow">NOW IN THE ROOM</div><h2 id="activeRoomTitle">Midnight Anime Club</h2></div><span class="room-live"><i></i> LIVE ROOM</span></div>
         <div class="video-frame" id="videoFrame">
-          <div class="video-glow"></div><div class="video-placeholder"><div class="play-orb" id="playToggle">▶</div><span class="video-label">YOUR NEXT EPISODE STARTS HERE</span><small>MP4, WebM and compatible MKV sources · one shared room</small></div>
+          <div class="video-glow"></div><div class="video-placeholder"><div class="play-orb" id="playToggle">▶</div><span class="video-label">YOUR NEXT EPISODE STARTS HERE</span><small>Direct MP4, WebM and HLS links · one shared room</small></div>
           <div class="video-controls"><span id="playState">● READY</span><span id="videoTime">00:00</span><button id="fullscreenButton" title="Fullscreen">⛶</button></div>
         </div>
-        <div class="video-source"><input id="videoUrl" type="url" placeholder="Paste a direct video URL or embed link…" aria-label="Video URL"><button id="loadVideo">Load video ↗</button></div>
-        <p class="watch-note" id="watchStatus">MKV compatibility fallback is available when the source permits browser access. External links may block playback or conversion.</p>
-        <div class="watch-footer"><div class="watch-avatars" id="watchAvatars"></div><span><strong id="watchingCount">0</strong> people here</span><button id="copyInvite" class="invite-button">Copy invite link ⧉</button></div>
+        <div class="video-source"><input id="videoUrl" type="url" placeholder="Paste a direct MP4, WebM or HLS video URL…" aria-label="Video URL"><button id="loadVideo">Load video ↗</button></div>
+        <p class="watch-note" id="watchStatus">Direct video links only. The video host must allow browser playback and byte-range requests.</p>
+        <div class="watch-footer"><div class="watch-avatars" id="watchAvatars"></div><span><strong id="watchingCount">0</strong> people here</span><span id="hostBadge" class="host-badge" hidden>HOST</span><button id="copyInvite" class="invite-button">Copy invite link ⧉</button></div>
+        <div class="member-list" id="memberList" aria-label="Online members"></div>
+        <p class="guest-notice" id="guestNotice" hidden>♡ The host controls this video. You can watch, chat and react.</p>
+        <section class="host-controls" id="hostControls" hidden>
+          <div class="host-controls-title">HOST CONTROL <span>✦</span></div>
+          <div class="playlist-add"><input id="playlistTitle" maxlength="60" placeholder="Episode title (optional)"><input id="playlistInput" type="url" placeholder="Direct MP4 / WebM / HLS video URL"><button id="addToPlaylist" type="button">＋ Add to playlist</button></div>
+          <ol id="playlist" class="playlist"></ol>
+        </section>
       </div>
 
       <aside class="chat-panel">
@@ -61,7 +68,7 @@
         <div class="chat-messages" id="messages" aria-live="polite">
           <div class="empty-chat"><span>✦</span><b>Your room, your moment.</b><small>Be the first to say hello.</small></div>
         </div>
-        
+        <button type="button" class="new-messages" id="newMessages" hidden>New messages ↓</button>
         <div class="sticker-tray" id="stickerTray" hidden><div class="sticker-heading">MIKU & TETO REACTION PACK <span>♡</span></div>
           <button class="character-sticker" data-sticker="https://piapro.net/intl/images/official_cos_miku.jpg" aria-label="Send Miku sticker"><img src="https://piapro.net/intl/images/official_cos_miku.jpg" alt="Hatsune Miku sticker"></button><button class="character-sticker" data-sticker="https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png" aria-label="Send Teto sticker"><img src="https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png" alt="Kasane Teto sticker"></button><button data-sticker="🩵">🩵</button><button data-sticker="🎤">🎤</button><button data-sticker="🍓">🍓</button><button data-sticker="🌸">🌸</button><button data-sticker="✨">✨</button><button data-sticker="🐈">🐈</button><button data-sticker="💿">💿</button><button data-sticker="🫶">🫶</button><button data-sticker="🎀">🎀</button><button data-sticker="💚">💚</button><button data-sticker="🥹">🥹</button><button data-sticker="😳">😳</button><button data-sticker="😭">😭</button><button data-sticker="🤝">🤝</button><button data-sticker="💫">💫</button><button data-sticker="🎧">🎧</button><button data-sticker="🍡">🍡</button><button data-sticker="⚡">⚡</button><button data-sticker="🌈">🌈</button>
         </div>
@@ -75,6 +82,6 @@
   </main>
   <dialog id="nameDialog" class="modal"><form method="dialog" id="nameForm"><div class="modal-kicker">NICE TO MEET YOU ✦</div><h2>What should we call you?</h2><p>Your name will appear in the room chat.</p><input id="nameInput" maxlength="24" placeholder="e.g. MikuFan" required><button class="button button-primary" value="save">Let's go ♡</button></form></dialog>
   <dialog id="roomDialog" class="modal"><form method="dialog" id="roomForm"><div class="modal-kicker">MAKE A LITTLE SPACE ✦</div><h2>Create a room</h2><p>Give your watch party a name.</p><input id="roomInput" maxlength="36" placeholder="e.g. Cozy Sunday Anime" required><button class="button button-primary" value="create">Create room ↗</button></form></dialog>
-  <script src="./config.js"></script><script src="./app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script><script src="./config.js"></script><script src="./app.js"></script>
 </body>
 </html>
