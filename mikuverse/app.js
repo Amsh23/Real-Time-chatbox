@@ -120,7 +120,7 @@
   function updateOnline(count) {
     const safeCount = Math.max(1, count);
     $("#watchingCount").textContent = String(safeCount);
-    $("#onlineCount").textContent = String(Math.max(8, safeCount)).padStart(2, "0");
+    $("#onlineCount").textContent = String(count).padStart(2, "0");
   }
 
   function subscribeToRoom() {
@@ -254,10 +254,10 @@
     if (target.requestFullscreen) target.requestFullscreen().catch(() => {});
   });
   $("#copyInvite").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(location.href.split("#")[0] + "#chat"); toast("Invite link copied!"); }
+    try { await navigator.clipboard.writeText(location.origin + location.pathname + "#room=" + encodeURIComponent(activeRoom)); toast("Invite link copied!"); }
     catch { toast("Copy the page URL from your browser"); }
   });
-  $("#clearChat").addEventListener("click", () => {
+  $("#clearChat")?.addEventListener("click", () => {
     if (!confirm("Clear this room's locally saved chat on this device? Online history is not deleted.")) return;
     localStorage.removeItem(localKey(activeRoom));
     if (!supabase) showHistory([]);
