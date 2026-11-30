@@ -256,7 +256,7 @@
     if (broadcast && channel) channel.send({type:"broadcast",event:"reaction",payload:{...payload,nickname:username}});
   }
 
-  async function decodeSourceUrl(raw) {
+  function decodeSourceUrl(raw) {
     const input = new URL(raw);
     if (!/nineanime\.ir$/i.test(input.hostname) || !input.pathname.toLowerCase().includes("download")) return input.href;
     const encoded = input.searchParams.get("file");
@@ -345,12 +345,12 @@
     if (target.readyState >= 1) await sync();
     else target.addEventListener("loadedmetadata",sync,{once:true});
   }
-  async function loadVideo(source, announce=true) {
+  function loadVideo(source, announce=true) {
     const raw=String(source || $("#videoUrl").value || "").trim();
     let url;
     try { url=new URL(raw); } catch { toast("Enter a valid video URL."); return; }
     if (!["http:","https:"].includes(url.protocol)) { toast("Only HTTP and HTTPS links are supported."); return; }
-    try { url = new URL(await decodeSourceUrl(url.href)); } catch (error) { console.warn(error); }
+    try { url = new URL(decodeSourceUrl(url.href)); } catch (error) { console.warn(error); }
     $("#videoUrl").value=url.href;
     const youtubeId=url.hostname==="youtu.be"?url.pathname.slice(1):url.hostname.endsWith("youtube.com")?url.searchParams.get("v"):null;
     if (youtubeId) {
