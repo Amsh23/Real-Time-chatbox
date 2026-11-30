@@ -126,6 +126,15 @@
     renderMessage(data);
     if (kind === "text") $("#messageInput").value = "";
   }
+  function applyReaction(payload,broadcast) {
+    if (!payload || !payload.messageId || !quickReactions.includes(payload.emoji)) return;
+    const key=payload.messageId+":"+payload.emoji;
+    const count=(reactions.get(key)||0)+1; reactions.set(key,count);
+    const row=document.querySelector('[data-reaction-for="'+CSS.escape(String(payload.messageId))+'"]');
+    const button=row?.querySelector('[data-react="'+payload.emoji+'"]');
+    if (button) { button.textContent=payload.emoji+" "+count; button.classList.add("reacted"); }
+    if (broadcast && channel) channel.send({type:"broadcast",event:"reaction",payload});
+  }
   function updatePresence() {
     if (!channel) return;
     const people = Object.values(channel.presenceState()).flat();
@@ -315,6 +324,7 @@
       })
       .on("presence",{event:"sync"},updatePresence)
       .on("broadcast",{event:"watch"},({payload})=>applyRemote(payload))
+      .on("broadcast",{event:"reaction"},({payload})=>applyReaction(payload,false))
       .subscribe(async status=>{
         if (status==="SUBSCRIBED") {
           setConnection(true);
@@ -377,10 +387,7 @@
   $("#stickerTray").addEventListener("click",e=>{const b=e.target.closest("[data-sticker]");if(b){sendMessage(b.dataset.sticker,"sticker");$("#stickerTray").hidden=true;}});
   $("#messages").addEventListener("click",e=>{
     const b=e.target.closest("[data-react][data-message-id]"); if(!b || !channel) return;
-    const key=b.dataset.messageId+":"+b.dataset.react;
-    const count=(reactions.get(key)||0)+1; reactions.set(key,count);
-    b.textContent=b.dataset.react+" "+count; b.classList.add("reacted");
-    channel.send({type:"broadcast",event:"reaction",payload:{messageId:b.dataset.messageId,emoji:b.dataset.react}});
+    applyReaction({messageId:b.dataset.messageId,emoji:b.dataset.react},true);
   });
   $("#messages").addEventListener("scroll",()=>{if(isNearBottom($("#messages"))){unseen=0;updateNewMessages();}});
   $("#newMessages").addEventListener("click",()=>scrollChat(true));
@@ -392,7 +399,7 @@
   $("#nameForm").addEventListener("submit",async e=>{
     e.preventDefault(); username=$("#nameInput").value.trim().slice(0,24)||"MikuFan";
     localStorage.setItem("mikuverse:name",username); $("#profileName").textContent=username;
-    $("#nameDialog").close(); if(channel){await channel.track({nickname,device_id:deviceId});}
+    $("#nameDialog").close(); if(channel){await channel.track({nickname:username,device_id:deviceId});}
     toast("Name updated.");
   });
   $("#loadVideo").addEventListener("click",()=>hostLoadVideo($("#videoUrl").value));
