@@ -262,7 +262,7 @@
     const encoded = input.searchParams.get("file");
     if (!encoded) return input.href;
     try {
-      const bytes = Uint8Array.from(atob(encoded.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(encoded.replace(/ /g,"+").replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
       const decoded = new TextDecoder().decode(bytes);
       const direct = new URL(decoded);
       if (direct.protocol === "https:" || direct.protocol === "http:") return direct.href;
