@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101326">
+  <meta name="description" content="MikuVerse — a cozy anime watch party and realtime chat space inspired by Miku and Teto.">
+  <title>MikuVerse — Watch, Chat, Vibe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="MikuVerse home"><span class="brand-mark">初</span><span>MIKU<span class="brand-accent">VERSE</span><small>WATCH • CHAT • REPEAT</small></span></a>
+    <nav class="topnav"><a class="active" href="#watch">Discover</a><a href="#chat">Chat room</a><a href="#about">About</a></nav>
+    <div class="top-actions"><span class="connection"><i id="connectionDot"></i><span id="connectionText">Local mode</span></span><button class="profile-button" id="profileButton"><span class="avatar-mini">M</span><span id="profileName">MikuFan</span><span>⌄</span></button></div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> YOUR LITTLE CORNER OF THE INTERNET</div>
+        <h1>Same screen.<br><span class="gradient-text">Same moment.</span><br>Better together.</h1>
+        <p>Find your people, send a silly sticker, and make every episode a shared memory.</p>
+        <div class="hero-buttons"><a class="button button-primary" href="#watch">Explore rooms <span>↗</span></a><button class="button button-ghost" id="quickJoin">Join the lounge <span>✦</span></button></div>
+        <div class="hero-stats"><div><strong id="onlineCount">08</strong><span>in the vibe</span></div><div class="stat-divider"></div><div><strong>∞</strong><span>episodes to go</span></div><div class="stat-divider"></div><div class="tiny-faces"><b>M</b><b>T</b><b>✦</b><span>good company</span></div></div>
+      </div>
+      <div class="hero-art" aria-label="Miku and Teto inspired character illustration">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-star star-one">✦</div><div class="hero-star star-two">✧</div>
+        <div class="character-card character-miku"><div class="hair-tails"></div><div class="character-head"><div class="hair-top"></div><div class="face"><i></i><i></i><b></b></div></div><div class="character-body"></div><span class="character-tag">MIKU ☆</span></div>
+        <div class="character-card character-teto"><div class="teto-hair"></div><div class="character-head"><div class="hair-top"></div><div class="face"><i></i><i></i><b></b></div></div><div class="character-body"></div><span class="character-tag">TETO ♡</span></div>
+        <div class="floating-note note-top">♪ 01:39</div><div class="floating-note note-bottom">✦ let's watch!</div>
+        <div class="hero-caption">A little chaos, a lot of heart <span>♡</span></div>
+      </div>
+    </section>
+
+    <section class="section-head" id="watch"><div><div class="eyebrow">PICK YOUR NEXT ADVENTURE</div><h2>Rooms worth staying up for<span class="pink">.</span></h2></div><button class="text-button" id="createRoom">＋ Create a room</button></section>
+    <section class="room-grid" id="roomGrid">
+      <article class="room-card featured-room" data-room="midnight"><div class="room-art art-cyan"><span class="art-kicker">LIVE WATCH PARTY</span><div class="art-sigil">初</div><div class="art-lines"></div><span class="art-bottom">MIDNIGHT ANIME CLUB</span></div><div class="room-info"><div><h3>Midnight Anime Club</h3><p><span class="live-dot"></span> <b>8 watching</b> · chill & cozy</p></div><button class="join-room" data-join="midnight">Join room <span>→</span></button></div></article>
+      <article class="room-card"><div class="room-art art-pink"><span class="art-kicker">OPEN LOUNGE</span><div class="art-sigil">重</div><div class="art-lines"></div><span class="art-bottom">TETO'S CHAOS ZONE</span></div><div class="room-info"><div><h3>Teto's Chaos Zone</h3><p><span class="live-dot"></span> <b>5 hanging out</b> · memes welcome</p></div><button class="join-room" data-join="teto">Join room <span>→</span></button></div></article>
+      <article class="room-card"><div class="room-art art-violet"><span class="art-kicker">COMMUNITY ROOM</span><div class="art-sigil">♡</div><div class="art-lines"></div><span class="art-bottom">OPENING THEME PARTY</span></div><div class="room-info"><div><h3>Opening Theme Party</h3><p><span class="live-dot"></span> <b>12 listening</b> · music talk</p></div><button class="join-room" data-join="opening">Join room <span>→</span></button></div></article>
+    </section>
+
+    <section class="workspace" id="chat">
+      <div class="watch-panel">
+        <div class="panel-heading"><div><div class="eyebrow">NOW IN THE ROOM</div><h2 id="activeRoomTitle">Midnight Anime Club</h2></div><span class="room-live"><i></i> LIVE ROOM</span></div>
+        <div class="video-frame" id="videoFrame">
+          <div class="video-glow"></div><div class="video-placeholder"><div class="play-orb" id="playToggle">▶</div><span class="video-label">YOUR WATCH PARTY STARTS HERE</span><small>Paste a video URL below to share a playable source</small></div>
+          <div class="video-controls"><span id="playState">● READY</span><span id="videoTime">00:00</span><button id="fullscreenButton" title="Fullscreen">⛶</button></div>
+        </div>
+        <div class="video-source"><input id="videoUrl" type="url" placeholder="Paste a direct video URL or embed link…" aria-label="Video URL"><button id="loadVideo">Load video ↗</button></div>
+        <p class="watch-note">Only share videos you have the right to stream. External platforms may restrict embedding.</p>
+        <div class="watch-footer"><div class="watch-avatars"><b>M</b><b>T</b><b>Y</b><b>+</b></div><span><strong id="watchingCount">8</strong> friends in this room</span><button id="copyInvite" class="invite-button">Copy invite link ⧉</button></div>
+      </div>
+
+      <aside class="chat-panel">
+        <div class="chat-header"><div><span class="chat-title">Room chat <span class="chat-spark">✦</span></span><small id="chatRoomLabel"># midnight-anime-club</small></div><button class="icon-button" id="clearChat" title="Clear local chat">•••</button></div>
+        <div class="chat-messages" id="messages" aria-live="polite">
+          <div class="day-divider"><span>TODAY'S VIBE</span></div>
+          <div class="message"><div class="message-avatar mint">H</div><div><div class="message-meta"><b>Hana</b><time>just now</time></div><div class="bubble">heyyy everyone!! who's ready? ✨</div></div></div>
+          <div class="message"><div class="message-avatar pink">T</div><div><div class="message-meta"><b>TetoFan</b><time>just now</time></div><div class="bubble">I brought snacks and questionable opinions 🍓</div></div></div>
+          <div class="message own-message"><div class="message-avatar blue">M</div><div><div class="message-meta"><b>MikuFan</b><time>just now</time></div><div class="bubble">best combo honestly 💙</div></div></div>
+          <div class="sticker-message"><span>🩵</span><span class="sticker-caption">Miku says hiiii!</span></div>
+        </div>
+        <div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span><small>Hana is typing…</small></div>
+        <div class="sticker-tray" id="stickerTray" hidden>
+          <button data-sticker="🩵">🩵</button><button data-sticker="🎤">🎤</button><button data-sticker="🍓">🍓</button><button data-sticker="🌸">🌸</button><button data-sticker="✨">✨</button><button data-sticker="🐈">🐈</button><button data-sticker="💿">💿</button><button data-sticker="🫶">🫶</button><button data-sticker="🎀">🎀</button><button data-sticker="💚">💚</button>
+        </div>
+        <form class="chat-compose" id="chatForm"><button type="button" class="compose-tool" id="stickerToggle" title="Stickers">☺</button><input id="messageInput" maxlength="800" autocomplete="off" placeholder="Say something nice…" aria-label="Write a message"><button type="submit" class="send-button" aria-label="Send message">➤</button></form>
+        <div class="chat-footnote"><span>♡ be kind to each other</span><span>ENTER to send</span></div>
+      </aside>
+    </section>
+
+    <section class="bottom-banner" id="about"><div class="banner-icon">✦</div><div><h2>Your people are one message away.</h2><p>Bring a friend. Pick an episode. Make it a night.</p></div><button class="button button-primary" id="bannerJoin">Jump into chat ↗</button><div class="banner-decoration">初</div></section>
+    <footer><span>© 2026 MikuVerse · Made with <b>♡</b> and a little chaos.</span><span>Unofficial fan-made community concept · Not affiliated with Crypton Future Media.</span></footer>
+  </main>
+  <dialog id="nameDialog" class="modal"><form method="dialog" id="nameForm"><div class="modal-kicker">NICE TO MEET YOU ✦</div><h2>What should we call you?</h2><p>Your name will appear in the room chat.</p><input id="nameInput" maxlength="24" placeholder="e.g. MikuFan" required><button class="button button-primary" value="save">Let's go ♡</button></form></dialog>
+  <dialog id="roomDialog" class="modal"><form method="dialog" id="roomForm"><div class="modal-kicker">MAKE A LITTLE SPACE ✦</div><h2>Create a room</h2><p>Give your watch party a name.</p><input id="roomInput" maxlength="36" placeholder="e.g. Cozy Sunday Anime" required><button class="button button-primary" value="create">Create room ↗</button></form></dialog>
+  <script src="./config.js"></script><script src="./app.js"></script>
+</body>
+</html>

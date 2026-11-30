@@ -1,0 +1,49 @@
+/* Pinned messages styles */
+.pinned-messages {
+    padding: 10px;
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.pinned-messages h4 {
+    margin-bottom: 8px;
+    color: #333;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.pinned-message {
+    background-color: #fff;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 6px;
+    border-left: 3px solid #007bff;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.pinned-message:hover {
+    background-color: #f8f9fa;
+}
+
+.pinned-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.pinned-username {
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.pinned-time {
+    font-size: 10px;
+    color: #6c757d;
+}
+
+.pinned-text {
+    font-size: 14px;
+    word-break: break-word;
+}
