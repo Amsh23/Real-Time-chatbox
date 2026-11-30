@@ -46,3 +46,14 @@ body{background:radial-gradient(ellipse at 18% 8%,#10344255,transparent 34%),rad
 .character-sticker img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
 .sticker-image{width:112px;height:112px;object-fit:contain;display:block;filter:drop-shadow(0 8px 14px #0008)}
 .sticker-message.image-sticker-message{flex-direction:column;align-items:flex-start;gap:4px}
+
+
+/* Watch-party layout: player first, full-width chat directly underneath. */
+.workspace{display:flex;flex-direction:column;gap:18px;margin-top:54px}
+.watch-panel{width:100%}
+.video-frame{width:100%;aspect-ratio:16/9;min-height:260px;max-height: min(72vh,720px)}
+.video-frame video,.video-frame iframe{width:100%;height:100%;object-fit:contain;display:block;border:0;border-radius:16px;background:#050711}
+.chat-panel{width:100%;display:flex;flex-direction:column;min-height:480px}
+.chat-messages{height:clamp(300px,48vh,620px);max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.chat-header{position:sticky;top:0;z-index:2}
+@media(max-width:700px){.workspace{margin-top:32px}.watch-panel,.chat-panel{padding:14px}.video-frame{min-height:190px}.chat-messages{height:48vh;min-height:280px}.video-source{display:flex;flex-direction:column}.video-source input,.video-source button{width:100%}}
