@@ -41,3 +41,8 @@ body{background:radial-gradient(ellipse at 18% 8%,#10344255,transparent 34%),rad
 .character-sticker img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
 .sticker-image{width:112px;height:112px;object-fit:contain;display:block;filter:drop-shadow(0 8px 14px #0008)}
 .sticker-message:has(.sticker-image){flex-direction:column;align-items:flex-start;gap:4px}
+
+.character-sticker{height:76px;display:grid;place-items:center;overflow:hidden;padding:4px!important}
+.character-sticker img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
+.sticker-image{width:112px;height:112px;object-fit:contain;display:block;filter:drop-shadow(0 8px 14px #0008)}
+.sticker-message.image-sticker-message{flex-direction:column;align-items:flex-start;gap:4px}
