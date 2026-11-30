@@ -218,7 +218,7 @@
   }
   async function persistWatchState(action) {
     if (!db || !video || !videoSource) return;
-    const state = {room_key:activeRoom,source_url:videoSource,source_type:"direct",is_playing:!video.paused,current_time:Number(video.currentTime||0),updated_by:username};
+    const state = {room_key:activeRoom,source_url:videoSource,source_type:"direct",is_playing:!video.paused,playback_time:Number(video.currentTime||0),updated_by:username};
     const {error}=await db.from("watch_state").upsert(state,{onConflict:"room_key"});
     if(error) console.warn("Watch state was not saved:",error.message);
     if(channel) channel.send({type:"broadcast",event:"watch",payload:{...state,action,sender:username}});
@@ -230,8 +230,8 @@
       if (!video) return;
     }
     if (!video) return;
-    if (Number.isFinite(Number(payload.current_time)) && Math.abs(video.currentTime-Number(payload.current_time))>1.25) {
-      try { video.currentTime=Number(payload.current_time); } catch {}
+    if (Number.isFinite(Number(payload.playback_time)) && Math.abs(video.currentTime-Number(payload.playback_time))>1.25) {
+      try { video.currentTime=Number(payload.playback_time); } catch {}
     }
     applyingRemoteWatch=true;
     if (payload.action==="play" || payload.is_playing===true) video.play().catch(()=>{}).finally(()=>{applyingRemoteWatch=false;});
@@ -279,7 +279,7 @@
     loadVideo(data.source_url,false);
     if(video) {
       const restore=()=> {
-        try { video.currentTime=Number(data.current_time||0); } catch {}
+        try { video.currentTime=Number(data.playback_time||0); } catch {}
         if(data.is_playing) video.play().catch(()=>{});
       };
       if(video.readyState>=1) restore(); else video.addEventListener("loadedmetadata",restore,{once:true});
