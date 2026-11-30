@@ -17,6 +17,7 @@
   let username = localStorage.getItem("mikuverse:name") || "MikuFan";
   let channel = null;
   let video = null;
+  let videoSource = "";
   let toastTimer = null;
   const seen = new Set();
 
@@ -164,6 +165,7 @@
           setConnection(true);
           await channel.track({nickname:username,joined_at:new Date().toISOString()});
           updatePresence();
+          await restoreWatchState();
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setConnection(false);
       });
   }
@@ -213,42 +215,72 @@
     if (video) { video.pause(); video.remove(); video = null; }
     $("#videoFrame iframe")?.remove();
   }
-  function applyRemoteWatch(payload) {
-    if (!video || !payload || payload.sender === username) return;
-    if (Number.isFinite(payload.time) && Math.abs(video.currentTime-payload.time)>1.5) {
-      try { video.currentTime = payload.time; } catch {}
+  async function persistWatchState(action) {
+    if (!db || !video || !videoSource) return;
+    const state = {room_key:activeRoom,source_url:videoSource,source_type:"direct",is_playing:!video.paused,current_time:Number(video.currentTime||0),updated_by:username};
+    const {error}=await db.from("watch_state").upsert(state,{onConflict:"room_key"});
+    if(error) console.warn("Watch state was not saved:",error.message);
+    if(channel) channel.send({type:"broadcast",event:"watch",payload:{...state,action,sender:username}});
+  }
+  async function applyRemoteWatch(payload) {
+    if (!payload || payload.sender === username) return;
+    if (payload.source_url && payload.source_url !== videoSource) {
+      loadVideo(payload.source_url,false);
+      if (!video) return;
     }
-    if (payload.action === "play") video.play().catch(()=>{});
-    if (payload.action === "pause") video.pause();
+    if (!video) return;
+    if (Number.isFinite(Number(payload.current_time)) && Math.abs(video.currentTime-Number(payload.current_time))>1.25) {
+      try { video.currentTime=Number(payload.current_time); } catch {}
+    }
+    if (payload.action==="play" || payload.is_playing===true) video.play().catch(()=>{});
+    if (payload.action==="pause" || payload.is_playing===false) video.pause();
   }
-  function broadcastWatch(action) {
-    if (channel && video) channel.send({type:"broadcast",event:"watch",payload:{action,time:video.currentTime,sender:username}});
-  }
-  function loadVideo() {
+  function loadVideo(source, announce=true) {
+    const raw=String(source || $("#videoUrl").value || "").trim();
     let url;
-    try { url = new URL($("#videoUrl").value.trim()); } catch { toast("Enter a valid video URL."); return; }
+    try { url=new URL(raw); } catch { toast("Enter a valid video URL."); return; }
     if (!["http:","https:"].includes(url.protocol)) { toast("Only HTTP and HTTPS links are supported."); return; }
-    clearVideo();
-    const youtubeId = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.hostname.endsWith("youtube.com") ? url.searchParams.get("v") : null;
+    const youtubeId=url.hostname==="youtu.be"?url.pathname.slice(1):url.hostname.endsWith("youtube.com")?url.searchParams.get("v"):null;
     if (youtubeId) {
-      const frame = document.createElement("iframe");
-      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(youtubeId);
-      frame.allow = "accelerometer; autoplay; encrypted-media; picture-in-picture";
-      frame.allowFullscreen = true;
-      frame.title = "Shared YouTube video";
+      toast("YouTube embeds can load, but their native playback controls cannot yet be synchronized.");
+      const frame=document.createElement("iframe");
+      frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(youtubeId);
+      frame.allow="accelerometer; autoplay; encrypted-media; picture-in-picture";
+      frame.allowFullscreen=true;
+      frame.title="Shared YouTube video";
+      clearVideo();
       $("#videoFrame").append(frame);
-      toast("YouTube loaded. Its playback controls are not synchronized.");
-    } else {
-      const v = document.createElement("video");
-      v.src = url.href; v.controls = true; v.playsInline = true;
-      v.addEventListener("play",()=>broadcastWatch("play"));
-      v.addEventListener("pause",()=>broadcastWatch("pause"));
-      v.addEventListener("seeked",()=>broadcastWatch(v.paused ? "pause" : "play"));
-      v.addEventListener("timeupdate",()=>{$("#videoTime").textContent=new Date(v.currentTime*1000).toISOString().slice(14,19)});
-      $("#videoFrame").append(v); video = v;
-      toast("Video loaded. Start playback when ready.");
+      videoSource=url.href;
+      $("#videoUrl").value=url.href;
+      $("#videoFrame .video-placeholder")?.remove();
+      return;
     }
+    clearVideo();
+    const v=document.createElement("video");
+    v.src=url.href; v.controls=true; v.playsInline=true; v.preload="metadata";
+    v.addEventListener("play",()=>{ $("#playState").textContent="● PLAYING"; if(announce) persistWatchState("play"); });
+    v.addEventListener("pause",()=>{ $("#playState").textContent="● PAUSED"; if(announce) persistWatchState("pause"); });
+    v.addEventListener("seeked",()=>{ if(announce) persistWatchState("seek"); });
+    v.addEventListener("timeupdate",()=>{$("#videoTime").textContent=new Date(v.currentTime*1000).toISOString().slice(14,19)});
+    $("#videoFrame").append(v);
+    video=v; videoSource=url.href; $("#videoUrl").value=url.href;
     $("#videoFrame .video-placeholder")?.remove();
+    if(announce) persistWatchState("load");
+    toast("Video loaded for this room.");
+  }
+  async function restoreWatchState() {
+    if(!db) return;
+    const {data,error}=await db.from("watch_state").select("*").eq("room_key",activeRoom).maybeSingle();
+    if(error) { console.warn("Watch state unavailable:",error.message); return; }
+    if(!data || !data.source_url) return;
+    loadVideo(data.source_url,false);
+    if(video) {
+      const restore=()=> {
+        try { video.currentTime=Number(data.current_time||0); } catch {}
+        if(data.is_playing) video.play().catch(()=>{});
+      };
+      if(video.readyState>=1) restore(); else video.addEventListener("loadedmetadata",restore,{once:true});
+    }
   }
 
   $("#chatForm").addEventListener("submit",event=>{event.preventDefault();sendMessage($("#messageInput").value,"text");});
@@ -269,9 +301,9 @@
     await subscribeRoom();
     toast("Name updated.");
   });
-  $("#loadVideo").addEventListener("click",loadVideo);
+  $("#loadVideo").addEventListener("click",()=>loadVideo());
   $("#videoUrl").addEventListener("keydown",event=>{if(event.key==="Enter")loadVideo();});
-  $("#playToggle").addEventListener("click",()=>{if(!video){toast("Load a direct video first.");return;}video.paused?video.play().catch(()=>toast("Playback was blocked.")):video.pause();});
+  $("#playToggle").addEventListener("click",()=>{if(!video){toast("Load a direct MP4/WebM video first.");return;}video.paused?video.play().catch(()=>toast("Playback was blocked.")):video.pause();});
   $("#fullscreenButton").addEventListener("click",()=>$("#videoFrame").requestFullscreen?.().catch(()=>{}));
   $("#copyInvite").addEventListener("click",copyRoomLink);
   $("#copyRoomLink")?.addEventListener("click",copyRoomLink);
