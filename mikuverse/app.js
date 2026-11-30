@@ -123,7 +123,7 @@
   }
 
   function updateOnline(count) {
-    const safeCount = Math.max(1, count);
+    const safeCount = Math.max(0, count);
     $("#watchingCount").textContent = String(safeCount);
     $("#onlineCount").textContent = String(count).padStart(2, "0");
   }
@@ -236,10 +236,19 @@
     addRoomCard(data.room_key, data.title);
     await joinRoom(data.room_key);
   }
-  $("#roomForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    createRoom($("#roomInput").value);
-  });
+  async function createRoom(title) {
+    const clean = title.trim().slice(0, 48);
+    if (!clean) return;
+    if (!supabase) { toast("Set up Supabase before creating shared rooms."); return; }
+    const key = "room-" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 12) : Date.now().toString(36));
+    const { data, error } = await supabase.from("rooms").insert({ room_key: key, title: clean, created_by: username }).select("room_key,title").single();
+    if (error) { toast("Room creation failed: " + error.message); return; }
+    rooms[data.room_key] = data.title;
+    $("#roomDialog").close(); $("#roomInput").value = "";
+    addRoomCard(data.room_key, data.title);
+    await joinRoom(data.room_key);
+  }
+  $("#roomForm").addEventListener("submit", event => { event.preventDefault(); createRoom($("#roomInput").value); });
   $("#profileButton").addEventListener("click", () => {
     $("#nameInput").value = username;
     $("#nameDialog").showModal();
