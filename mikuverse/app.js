@@ -56,7 +56,12 @@
     const own = message.nickname === username;
     if (message.kind === "sticker") {
       node.className = "sticker-message";
-      node.innerHTML = '<span>' + escapeHtml(message.content) + '</span><span class="sticker-caption">' + escapeHtml(message.nickname) + ' sent a sticker</span>';
+      const imageStickers = ["https://piapro.net/intl/images/official_cos_miku.jpg", "https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png"];
+      if (imageStickers.includes(message.content)) {
+        node.innerHTML = '<img class="sticker-image" src="' + message.content + '" alt="Character sticker" loading="lazy"><span class="sticker-caption">' + escapeHtml(message.nickname) + ' sent a sticker</span>';
+      } else {
+        node.innerHTML = '<span>' + escapeHtml(message.content) + '</span><span class="sticker-caption">' + escapeHtml(message.nickname) + ' sent a sticker</span>';
+      }
     } else {
       const initial = escapeHtml((message.nickname || "?").slice(0, 1).toUpperCase());
       node.className = "message" + (own ? " own-message" : "");
