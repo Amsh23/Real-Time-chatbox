@@ -18,6 +18,7 @@
   let channel = null;
   let video = null;
   let videoSource = "";
+  let applyingRemoteWatch = false;
   let toastTimer = null;
   const seen = new Set();
 
@@ -232,8 +233,10 @@
     if (Number.isFinite(Number(payload.current_time)) && Math.abs(video.currentTime-Number(payload.current_time))>1.25) {
       try { video.currentTime=Number(payload.current_time); } catch {}
     }
-    if (payload.action==="play" || payload.is_playing===true) video.play().catch(()=>{});
-    if (payload.action==="pause" || payload.is_playing===false) video.pause();
+    applyingRemoteWatch=true;
+    if (payload.action==="play" || payload.is_playing===true) video.play().catch(()=>{}).finally(()=>{applyingRemoteWatch=false;});
+    else if (payload.action==="pause" || payload.is_playing===false) { video.pause(); applyingRemoteWatch=false; }
+    else applyingRemoteWatch=false;
   }
   function loadVideo(source, announce=true) {
     const raw=String(source || $("#videoUrl").value || "").trim();
@@ -258,9 +261,9 @@
     clearVideo();
     const v=document.createElement("video");
     v.src=url.href; v.controls=true; v.playsInline=true; v.preload="metadata";
-    v.addEventListener("play",()=>{ $("#playState").textContent="● PLAYING"; if(announce) persistWatchState("play"); });
-    v.addEventListener("pause",()=>{ $("#playState").textContent="● PAUSED"; if(announce) persistWatchState("pause"); });
-    v.addEventListener("seeked",()=>{ if(announce) persistWatchState("seek"); });
+    v.addEventListener("play",()=>{ $("#playState").textContent="● PLAYING"; if(announce && !applyingRemoteWatch) persistWatchState("play"); });
+    v.addEventListener("pause",()=>{ $("#playState").textContent="● PAUSED"; if(announce && !applyingRemoteWatch) persistWatchState("pause"); });
+    v.addEventListener("seeked",()=>{ if(announce && !applyingRemoteWatch) persistWatchState("seek"); });
     v.addEventListener("timeupdate",()=>{$("#videoTime").textContent=new Date(v.currentTime*1000).toISOString().slice(14,19)});
     $("#videoFrame").append(v);
     video=v; videoSource=url.href; $("#videoUrl").value=url.href;
