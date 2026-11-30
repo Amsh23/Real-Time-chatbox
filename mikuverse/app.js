@@ -102,15 +102,20 @@
   }
 
   async function joinRoom(roomKey) {
-    if (!rooms[roomKey] && !roomKey.startsWith("custom-")) return;
+    if (!rooms[roomKey]) {
+      if (!supabase) { toast("Shared room links require the database."); return; }
+      const result = await supabase.from("rooms").select("room_key,title").eq("room_key", roomKey).maybeSingle();
+      if (!result.data) { toast("Room not found. Check the invite link."); return; }
+      rooms[roomKey] = result.data.title;
+      addRoomCard(roomKey, result.data.title);
+    }
     activeRoom = roomKey;
-    const customName = localStorage.getItem("mikuverse:room:" + roomKey);
-    const title = rooms[roomKey] || customName || "Community Room";
+    history.replaceState(null, "", "#room=" + encodeURIComponent(roomKey));
+    const title = rooms[roomKey];
     $("#activeRoomTitle").textContent = title;
     $("#chatRoomLabel").textContent = "# " + title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    $("#watchingCount").textContent = "1";
     $("#stickerTray").hidden = true;
-    if (channel) { await supabase.removeChannel(channel); channel = null; }
+    if (channel && supabase) { await supabase.removeChannel(channel); channel = null; }
     await loadHistory();
     if (supabase) subscribeToRoom();
     else { setConnection(false); updateOnline(1); }
@@ -218,16 +223,22 @@
   $("#quickJoin").addEventListener("click", () => $("#chat").scrollIntoView({ behavior: "smooth" }));
   $("#bannerJoin").addEventListener("click", () => $("#chat").scrollIntoView({ behavior: "smooth" }));
   $("#createRoom").addEventListener("click", () => $("#roomDialog").showModal());
-  $("#roomForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const title = $("#roomInput").value.trim();
-    if (!title) return;
-    const key = "custom-" + Date.now().toString(36);
-    localStorage.setItem("mikuverse:room:" + key, title);
+  async function createRoom(title) {
+    const clean = title.trim().slice(0, 48);
+    if (!clean) return;
+    if (!supabase) { toast("Set up Supabase before creating shared rooms."); return; }
+    const key = "room-" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 12) : Date.now().toString(36));
+    const { data, error } = await supabase.from("rooms").insert({ room_key: key, title: clean, created_by: username }).select("room_key,title").single();
+    if (error) { toast("Room creation failed: " + error.message); return; }
+    rooms[data.room_key] = data.title;
     $("#roomDialog").close();
     $("#roomInput").value = "";
-    addRoomCard(key, title);
-    joinRoom(key);
+    addRoomCard(data.room_key, data.title);
+    await joinRoom(data.room_key);
+  }
+  $("#roomForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    createRoom($("#roomInput").value);
   });
   $("#profileButton").addEventListener("click", () => {
     $("#nameInput").value = username;
@@ -238,35 +249,25 @@
     username = $("#nameInput").value.trim().slice(0, 24) || "MikuFan";
     localStorage.setItem("mikuverse:name", username);
     $("#profileName").textContent = username;
-    $("#nameDialog").close();
-    if (channel && supabase) { await supabase.removeChannel(channel); subscribeToRoom(); }
-    toast("Name updated ♡");
-  });
-  $("#loadVideo").addEventListener("click", loadVideo);
-  $("#videoUrl").addEventListener("keydown", (event) => { if (event.key === "Enter") loadVideo(); });
-  $("#playToggle").addEventListener("click", () => {
-    if (!videoElement) { toast("Load a video link first"); return; }
-    if (videoElement.paused) videoElement.play().catch(() => toast("This video needs a user gesture or permission"));
-    else videoElement.pause();
-  });
-  $("#fullscreenButton").addEventListener("click", () => {
-    const target = $("#videoFrame");
-    if (target.requestFullscreen) target.requestFullscreen().catch(() => {});
-  });
-  $("#copyInvite").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(location.origin + location.pathname + "#room=" + encodeURIComponent(activeRoom)); toast("Invite link copied!"); }
-    catch { toast("Copy the page URL from your browser"); }
-  });
-  $("#clearChat")?.addEventListener("click", () => {
-    if (!confirm("Clear this room's locally saved chat on this device? Online history is not deleted.")) return;
-    localStorage.removeItem(localKey(activeRoom));
-    if (!supabase) showHistory([]);
-    toast("Local chat cleared");
-  });
-
-  $("#profileName").textContent = username;
   setConnection(false);
-  joinRoom("midnight");
+  async function boot() {
+    if (supabase) {
+      const { data, error } = await supabase.from("rooms").select("room_key,title").order("created_at", { ascending: true });
+      if (!error && data) {
+        data.forEach(room => { rooms[room.room_key] = room.title; });
+        Object.entries(rooms).forEach(([key, title]) => {
+          if (!document.querySelector('[data-join="' + key + '"]')) addRoomCard(key, title);
+        });
+      } else if (error) { toast("Run the updated Supabase SQL to enable shared rooms."); console.warn(error); }
+    }
+    const linkedRoom = new URLSearchParams(location.hash.slice(1)).get("room");
+    await joinRoom(linkedRoom || "midnight");
+  }
+  window.addEventListener("hashchange", () => {
+    const key = new URLSearchParams(location.hash.slice(1)).get("room");
+    if (key && key !== activeRoom) joinRoom(key);
+  });
+  boot();
   if (!localStorage.getItem("mikuverse:welcomed")) {
     localStorage.setItem("mikuverse:welcomed", "1");
     setTimeout(() => toast("Welcome to MikuVerse! Find your vibe ♡"), 650);
