@@ -1,289 +1,282 @@
 (() => {
   "use strict";
-  const $ = (selector) => document.querySelector(selector);
+  const $ = (s) => document.querySelector(s);
   const config = window.MIKUVERSE_CONFIG || {};
   const hasSupabase = Boolean(config.supabaseUrl && config.supabaseAnonKey && window.supabase);
-  const supabase = hasSupabase ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey) : null;
+  const db = hasSupabase ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey) : null;
   const rooms = {
     midnight: "Midnight Anime Club",
     teto: "Teto's Chaos Zone",
     opening: "Opening Theme Party"
   };
+  const imageStickers = [
+    "https://piapro.net/intl/images/official_cos_miku.jpg",
+    "https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png"
+  ];
   let activeRoom = "midnight";
   let username = localStorage.getItem("mikuverse:name") || "MikuFan";
   let channel = null;
-  let onlineUsers = new Set();
-  let videoElement = null;
-  let toastTimer;
-  const localKey = (room) => "mikuverse:messages:" + room;
-  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[char]);
-  const timeLabel = (date) => new Date(date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let video = null;
+  let toastTimer = null;
+  const seen = new Set();
 
   function toast(message) {
     let node = $(".toast");
-    if (!node) {
-      node = document.createElement("div");
-      node.className = "toast";
-      document.body.appendChild(node);
-    }
+    if (!node) { node = document.createElement("div"); node.className = "toast"; document.body.append(node); }
     node.textContent = message;
     node.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove("show"), 2300);
+    toastTimer = setTimeout(() => node.classList.remove("show"), 2400);
   }
-
   function setConnection(connected) {
-    $("#connectionText").textContent = connected ? "Live connected" : "Local mode";
+    $("#connectionText").textContent = connected ? "Live connected" : "Offline / local only";
     $(".connection").classList.toggle("offline", !connected);
     $("#connectionDot").style.background = connected ? "#65dca9" : "#ffbf69";
   }
-
-  function loadLocalMessages() {
-    try { return JSON.parse(localStorage.getItem(localKey(activeRoom)) || "[]"); }
-    catch { return []; }
+  function roomLink(key) { return location.origin + location.pathname + "#room=" + encodeURIComponent(key); }
+  async function copyRoomLink() {
+    const link = roomLink(activeRoom);
+    try { await navigator.clipboard.writeText(link); toast("Room invite link copied!"); }
+    catch { prompt("Copy this room link:", link); }
   }
-
-  function saveLocalMessage(message) {
-    const messages = loadLocalMessages();
-    messages.push(message);
-    localStorage.setItem(localKey(activeRoom), JSON.stringify(messages.slice(-150)));
-  }
-
-  function renderMessage(message) {
-    const node = document.createElement("div");
-    const own = message.nickname === username;
-    if (message.kind === "sticker") {
-      node.className = "sticker-message";
-      const imageStickers = ["https://piapro.net/intl/images/official_cos_miku.jpg", "https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png"];
-      if (imageStickers.includes(message.content)) {
-        node.innerHTML = '<img class="sticker-image" src="' + message.content + '" alt="Character sticker" loading="lazy"><span class="sticker-caption">' + escapeHtml(message.nickname) + ' sent a sticker</span>';
-      } else {
-        node.innerHTML = '<span>' + escapeHtml(message.content) + '</span><span class="sticker-caption">' + escapeHtml(message.nickname) + ' sent a sticker</span>';
-      }
-    } else {
-      const initial = escapeHtml((message.nickname || "?").slice(0, 1).toUpperCase());
-      node.className = "message" + (own ? " own-message" : "");
-      node.innerHTML = '<div class="message-avatar ' + (own ? "blue" : "mint") + '">' + initial + '</div><div><div class="message-meta"><b>' + escapeHtml(message.nickname || "Guest") + '</b><time>' + timeLabel(message.created_at || Date.now()) + '</time></div><div class="bubble">' + escapeHtml(message.content) + '</div></div>';
+  function renderRoomCard(key, title) {
+    let card = document.querySelector('[data-room="' + CSS.escape(key) + '"]');
+    if (!card) {
+      card = document.createElement("article");
+      card.className = "room-card dynamic-room";
+      card.dataset.room = key;
+      card.innerHTML = '<div class="room-art art-violet"><span class="art-kicker">COMMUNITY ROOM</span><div class="art-sigil">♡</div><div class="art-lines"></div><span class="art-bottom">OPEN ROOM</span></div><div class="room-info"><div><h3></h3><p><span class="live-dot"></span> <b>—</b> here now</p></div><button class="join-room" data-join>Join room <span>→</span></button></div>';
+      $("#roomGrid").append(card);
     }
-    $("#messages").appendChild(node);
+    card.querySelector("h3").textContent = title;
+    card.querySelector("[data-join]").dataset.join = key;
+  }
+  function renderMessage(message) {
+    if (message.id && seen.has(String(message.id))) return;
+    if (message.id) seen.add(String(message.id));
+    const own = message.nickname === username;
+    const node = document.createElement("div");
+    if (message.kind === "sticker") {
+      node.className = "sticker-message" + (imageStickers.includes(message.content) ? " image-sticker-message" : "");
+      if (imageStickers.includes(message.content)) {
+        const img = document.createElement("img");
+        img.className = "sticker-image";
+        img.src = message.content;
+        img.alt = "Character sticker";
+        img.loading = "lazy";
+        node.append(img);
+      } else {
+        const sticker = document.createElement("span");
+        sticker.textContent = message.content;
+        node.append(sticker);
+      }
+      const caption = document.createElement("span");
+      caption.className = "sticker-caption";
+      caption.textContent = (message.nickname || "Guest") + " · sticker";
+      node.append(caption);
+    } else {
+      node.className = "message" + (own ? " own-message" : "");
+      const avatar = document.createElement("div");
+      avatar.className = "message-avatar " + (own ? "blue" : "mint");
+      avatar.textContent = (message.nickname || "?").slice(0, 1).toUpperCase();
+      const body = document.createElement("div");
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      const name = document.createElement("b");
+      name.textContent = message.nickname || "Guest";
+      const time = document.createElement("time");
+      time.textContent = new Date(message.created_at || Date.now()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+      meta.append(name, time);
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = message.content;
+      body.append(meta, bubble);
+      node.append(avatar, body);
+    }
+    $("#messages .empty-chat")?.remove();
+    $("#messages").append(node);
     $("#messages").scrollTop = $("#messages").scrollHeight;
   }
-
-  function showHistory(messages) {
-    $("#messages").innerHTML = '<div class="day-divider"><span>ROOM HISTORY</span></div>';
-    messages.forEach(renderMessage);
+  function showEmptyChat() {
+    seen.clear();
+    $("#messages").innerHTML = '<div class="day-divider"><span>ROOM CHAT</span></div><div class="empty-chat"><span>✦</span><b>Your room, your moment.</b><small>Be the first to say hello.</small></div>';
   }
-
   async function loadHistory() {
-    if (supabase) {
-      const { data, error } = await supabase.from("messages").select("id,room_key,nickname,content,kind,created_at").eq("room_key", activeRoom).order("created_at", { ascending: true }).limit(100);
-      if (!error && data) { showHistory(data); return; }
-      console.warn("MikuVerse history:", error?.message);
+    showEmptyChat();
+    if (!db) {
+      let messages = [];
+      try { messages = JSON.parse(localStorage.getItem("mikuverse:messages:" + activeRoom) || "[]"); } catch {}
+      messages.forEach(renderMessage);
+      return;
     }
-    showHistory(loadLocalMessages());
+    const { data, error } = await db.from("messages").select("id,room_key,nickname,content,kind,created_at").eq("room_key", activeRoom).order("created_at", {ascending:true}).limit(100);
+    if (error) { toast("Chat database needs setup. Run supabase-schema.sql."); console.warn(error); return; }
+    (data || []).forEach(renderMessage);
   }
-
-  async function sendMessage(content, kind = "text") {
-    const clean = String(content).trim();
+  async function sendMessage(content, kind) {
+    const clean = String(content || "").trim();
     if (!clean) return;
-    const message = { room_key: activeRoom, nickname: username, content: clean, kind, created_at: new Date().toISOString() };
-    if (supabase) {
-      const { error } = await supabase.from("messages").insert(message);
-      if (error) {
-        console.warn("MikuVerse send:", error.message);
-        toast("Could not sync. Saved on this device.");
-        saveLocalMessage(message);
-        renderMessage(message);
-      } else {
-        renderMessage(message);
-      }
+    if (kind === "sticker" && clean.length > 800) return;
+    if (!db) {
+      const msg = {nickname:username,content:clean,kind,created_at:new Date().toISOString()};
+      const key = "mikuverse:messages:" + activeRoom;
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+      list.push(msg);
+      localStorage.setItem(key, JSON.stringify(list.slice(-100)));
+      renderMessage(msg);
+      toast("Offline mode: saved only on this device.");
     } else {
-      saveLocalMessage(message);
-      renderMessage(message);
+      const {data,error} = await db.from("messages").insert({room_key:activeRoom,nickname:username,content:clean,kind}).select().single();
+      if (error) { toast("Message not sent: " + error.message); return; }
+      renderMessage(data);
     }
     if (kind === "text") $("#messageInput").value = "";
   }
-
-  async function joinRoom(roomKey) {
-    if (!rooms[roomKey]) {
-      if (!supabase) { toast("Shared room links require the database."); return; }
-      const result = await supabase.from("rooms").select("room_key,title").eq("room_key", roomKey).maybeSingle();
-      if (!result.data) { toast("Room not found. Check the invite link."); return; }
-      rooms[roomKey] = result.data.title;
-      addRoomCard(roomKey, result.data.title);
-    }
-    activeRoom = roomKey;
-    history.replaceState(null, "", "#room=" + encodeURIComponent(roomKey));
-    const title = rooms[roomKey];
-    $("#activeRoomTitle").textContent = title;
-    $("#chatRoomLabel").textContent = "# " + title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    $("#stickerTray").hidden = true;
-    if (channel && supabase) { await supabase.removeChannel(channel); channel = null; }
-    await loadHistory();
-    if (supabase) subscribeToRoom();
-    else { setConnection(false); updateOnline(1); }
-    toast("Joined " + title + " ♡");
+  function updatePresence() {
+    if (!channel) return;
+    const state = channel.presenceState();
+    const people = Object.values(state).flat();
+    $("#watchingCount").textContent = String(people.length);
+    $("#onlineCount").textContent = String(people.length).padStart(2, "0");
+    const avatars = $("#watchAvatars");
+    avatars.innerHTML = "";
+    people.slice(0, 5).forEach((person, i) => {
+      const avatar = document.createElement("b");
+      avatar.textContent = (person.nickname || "?").slice(0,1).toUpperCase();
+      avatar.title = person.nickname || "Guest";
+      if (i % 2) avatar.style.background = "#f38bb5";
+      avatars.append(avatar);
+    });
+    const count = document.querySelector('[data-room-count="' + CSS.escape(activeRoom) + '"]');
+    if (count) count.textContent = String(people.length) + " here";
   }
-
-  function updateOnline(count) {
-    const safeCount = Math.max(0, count);
-    $("#watchingCount").textContent = String(safeCount);
-    $("#onlineCount").textContent = String(count).padStart(2, "0");
-  }
-
-  function subscribeToRoom() {
-    channel = supabase.channel("mikuverse-room-" + activeRoom, { config: { presence: { key: username + "-" + Math.random().toString(36).slice(2, 7) }, broadcast: { self: false } } });
+  async function subscribeRoom() {
+    if (channel && db) { await db.removeChannel(channel); channel = null; }
+    if (!db) { setConnection(false); $("#watchingCount").textContent = "1"; $("#onlineCount").textContent = "00"; return; }
+    channel = db.channel("mikuverse-room-" + activeRoom, {config:{presence:{key:crypto.randomUUID ? crypto.randomUUID() : username + "-" + Date.now()},broadcast:{self:false}}});
     channel
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "room_key=eq." + activeRoom }, (payload) => {
-        const msg = payload.new;
-        if (msg.nickname === username) return;
-        renderMessage(msg);
-      })
-      .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
-        updateOnline(Object.keys(state).length);
-      })
-      .on("broadcast", { event: "watch" }, ({ payload }) => applyRemoteWatch(payload))
-      .subscribe(async (status) => {
+      .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"room_key=eq." + activeRoom}, payload => renderMessage(payload.new))
+      .on("presence", {event:"sync"}, updatePresence)
+      .on("broadcast", {event:"watch"}, ({payload}) => applyRemoteWatch(payload))
+      .subscribe(async status => {
         if (status === "SUBSCRIBED") {
           setConnection(true);
-          await channel.track({ nickname: username, joined_at: new Date().toISOString() });
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setConnection(false);
-        }
+          await channel.track({nickname:username,joined_at:new Date().toISOString()});
+          updatePresence();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setConnection(false);
       });
   }
-
-  function broadcastWatch(action, currentTime) {
-    if (!channel) return;
-    channel.send({ type: "broadcast", event: "watch", payload: { action, currentTime, sender: username } });
-  }
-
-  function applyRemoteWatch(payload) {
-    if (!videoElement || !payload || payload.sender === username) return;
-    if (Number.isFinite(payload.currentTime)) {
-      try { videoElement.currentTime = payload.currentTime; } catch { /* metadata may not be ready yet */ }
+  async function joinRoom(key) {
+    if (!rooms[key]) {
+      if (!db) { toast("Shared room links require the database."); return; }
+      const {data,error} = await db.from("rooms").select("room_key,title").eq("room_key",key).maybeSingle();
+      if (error || !data) { toast("Room not found. Check the invite link."); return; }
+      rooms[key] = data.title;
+      renderRoomCard(key,data.title);
     }
-    if (payload.action === "play") videoElement.play().catch(() => {});
-    if (payload.action === "pause") videoElement.pause();
-    $("#playState").textContent = payload.action === "play" ? "● LIVE" : "● PAUSED";
+    activeRoom = key;
+    history.replaceState(null,"","#room=" + encodeURIComponent(key));
+    const title = rooms[key];
+    $("#activeRoomTitle").textContent = title;
+    $("#chatRoomLabel").textContent = "# " + title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    $("#stickerTray").hidden = true;
+    await loadHistory();
+    await subscribeRoom();
+    toast("Joined " + title + " ♡");
   }
-
+  async function loadRoomDirectory() {
+    if (db) {
+      const {data,error} = await db.from("rooms").select("room_key,title").order("created_at",{ascending:true});
+      if (error) { console.warn(error); toast("Run the updated Supabase SQL to enable shared rooms."); }
+      else (data || []).forEach(room => { rooms[room.room_key] = room.title; });
+    }
+    Object.entries(rooms).forEach(([key,title]) => renderRoomCard(key,title));
+    const fromHash = new URLSearchParams(location.hash.slice(1)).get("room");
+    await joinRoom(fromHash || "midnight");
+  }
+  async function createRoom(title) {
+    const clean = String(title || "").trim().slice(0,48);
+    if (!clean) return;
+    if (!db) { toast("Shared room creation needs Supabase setup."); return; }
+    const key = "room-" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g,"").slice(0,12) : Date.now().toString(36));
+    const {data,error} = await db.from("rooms").insert({room_key:key,title:clean,created_by:username}).select("room_key,title").single();
+    if (error) { toast("Room creation failed: " + error.message); return; }
+    rooms[data.room_key] = data.title;
+    renderRoomCard(data.room_key,data.title);
+    $("#roomDialog").close();
+    $("#roomInput").value = "";
+    await joinRoom(data.room_key);
+    await copyRoomLink();
+  }
   function clearVideo() {
-    if (videoElement) { videoElement.pause(); videoElement.remove(); videoElement = null; }
+    if (video) { video.pause(); video.remove(); video = null; }
+    $("#videoFrame iframe")?.remove();
   }
-
+  function applyRemoteWatch(payload) {
+    if (!video || !payload || payload.sender === username) return;
+    if (Number.isFinite(payload.time) && Math.abs(video.currentTime-payload.time)>1.5) {
+      try { video.currentTime = payload.time; } catch {}
+    }
+    if (payload.action === "play") video.play().catch(()=>{});
+    if (payload.action === "pause") video.pause();
+  }
+  function broadcastWatch(action) {
+    if (channel && video) channel.send({type:"broadcast",event:"watch",payload:{action,time:video.currentTime,sender:username}});
+  }
   function loadVideo() {
-    const url = $("#videoUrl").value.trim();
-    if (!url) { toast("Paste a video link first"); return; }
-    let parsed;
-    try { parsed = new URL(url); } catch { toast("That doesn't look like a valid URL"); return; }
-    if (!["http:", "https:"].includes(parsed.protocol)) { toast("Only http and https links are supported"); return; }
+    let url;
+    try { url = new URL($("#videoUrl").value.trim()); } catch { toast("Enter a valid video URL."); return; }
+    if (!["http:","https:"].includes(url.protocol)) { toast("Only HTTP and HTTPS links are supported."); return; }
     clearVideo();
-    const youtubeId = parsed.hostname.includes("youtu.be") ? parsed.pathname.slice(1) : parsed.hostname.includes("youtube.com") ? parsed.searchParams.get("v") : null;
+    const youtubeId = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.hostname.endsWith("youtube.com") ? url.searchParams.get("v") : null;
     if (youtubeId) {
       const frame = document.createElement("iframe");
-      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(youtubeId) + "?enablejsapi=1";
-      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(youtubeId);
+      frame.allow = "accelerometer; autoplay; encrypted-media; picture-in-picture";
       frame.allowFullscreen = true;
       frame.title = "Shared YouTube video";
-      $("#videoFrame").appendChild(frame);
-      toast("YouTube loaded. Playback sync depends on the platform player.");
+      $("#videoFrame").append(frame);
+      toast("YouTube loaded. Its playback controls are not synchronized.");
     } else {
-      const video = document.createElement("video");
-      video.src = url;
-      video.controls = true;
-      video.playsInline = true;
-      video.addEventListener("play", () => { $("#playState").textContent = "● LIVE"; broadcastWatch("play", video.currentTime); });
-      video.addEventListener("pause", () => { $("#playState").textContent = "● PAUSED"; broadcastWatch("pause", video.currentTime); });
-      video.addEventListener("seeked", () => broadcastWatch(video.paused ? "pause" : "play", video.currentTime));
-      video.addEventListener("timeupdate", () => { $("#videoTime").textContent = timeLabel(video.currentTime * 1000).replace(/^0?(d+):/, "$1:"); });
-      $("#videoFrame").appendChild(video);
-      videoElement = video;
-      toast("Video loaded. Press play when you're ready.");
+      const v = document.createElement("video");
+      v.src = url.href; v.controls = true; v.playsInline = true;
+      v.addEventListener("play",()=>broadcastWatch("play"));
+      v.addEventListener("pause",()=>broadcastWatch("pause"));
+      v.addEventListener("seeked",()=>broadcastWatch(v.paused ? "pause" : "play"));
+      v.addEventListener("timeupdate",()=>{$("#videoTime").textContent=new Date(v.currentTime*1000).toISOString().slice(14,19)});
+      $("#videoFrame").append(v); video = v;
+      toast("Video loaded. Start playback when ready.");
     }
     $("#videoFrame .video-placeholder")?.remove();
   }
 
-  function addRoomCard(key, title) {
-    const card = document.createElement("article");
-    card.className = "room-card";
-    card.innerHTML = '<div class="room-art art-violet"><span class="art-kicker">COMMUNITY ROOM</span><div class="art-sigil">♡</div><div class="art-lines"></div><span class="art-bottom">YOUR LITTLE HIDEOUT</span></div><div class="room-info"><div><h3>' + escapeHtml(title) + '</h3><p><span class="live-dot"></span> <b>just created</b> · come say hi</p></div><button class="join-room" data-join="' + escapeHtml(key) + '">Join room <span>→</span></button></div>';
-    $("#roomGrid").prepend(card);
-    card.querySelector("[data-join]").addEventListener("click", () => joinRoom(key));
-  }
-
-  $("#chatForm").addEventListener("submit", (event) => {
+  $("#chatForm").addEventListener("submit",event=>{event.preventDefault();sendMessage($("#messageInput").value,"text");});
+  $("#stickerToggle").addEventListener("click",()=>{$("#stickerTray").hidden=!$("#stickerTray").hidden;});
+  $("#stickerTray").addEventListener("click",event=>{const b=event.target.closest("[data-sticker]");if(b){sendMessage(b.dataset.sticker,"sticker");$("#stickerTray").hidden=true;}});
+  $("#roomGrid").addEventListener("click",event=>{const b=event.target.closest("[data-join]");if(b)joinRoom(b.dataset.join);});
+  $("#createRoom").addEventListener("click",()=>$("#roomDialog").showModal());
+  $("#roomForm").addEventListener("submit",event=>{event.preventDefault();createRoom($("#roomInput").value);});
+  $("#quickJoin").addEventListener("click",()=>$("#chat").scrollIntoView({behavior:"smooth"}));
+  $("#bannerJoin").addEventListener("click",()=>$("#chat").scrollIntoView({behavior:"smooth"}));
+  $("#profileButton").addEventListener("click",()=>{$("#nameInput").value=username;$("#nameDialog").showModal();});
+  $("#nameForm").addEventListener("submit",async event=>{
     event.preventDefault();
-    sendMessage($("#messageInput").value, "text");
+    username=$("#nameInput").value.trim().slice(0,24)||"MikuFan";
+    localStorage.setItem("mikuverse:name",username);
+    $("#profileName").textContent=username;
+    $("#nameDialog").close();
+    await subscribeRoom();
+    toast("Name updated.");
   });
-  $("#stickerToggle").addEventListener("click", () => { $("#stickerTray").hidden = !$("#stickerTray").hidden; });
-  $("#stickerTray").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-sticker]");
-    if (button) { sendMessage(button.dataset.sticker, "sticker"); $("#stickerTray").hidden = true; }
-  });
-  document.querySelectorAll("[data-join]").forEach((button) => button.addEventListener("click", () => joinRoom(button.dataset.join)));
-  $("#quickJoin").addEventListener("click", () => $("#chat").scrollIntoView({ behavior: "smooth" }));
-  $("#bannerJoin").addEventListener("click", () => $("#chat").scrollIntoView({ behavior: "smooth" }));
-  $("#createRoom").addEventListener("click", () => $("#roomDialog").showModal());
-  async function createRoom(title) {
-    const clean = title.trim().slice(0, 48);
-    if (!clean) return;
-    if (!supabase) { toast("Set up Supabase before creating shared rooms."); return; }
-    const key = "room-" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 12) : Date.now().toString(36));
-    const { data, error } = await supabase.from("rooms").insert({ room_key: key, title: clean, created_by: username }).select("room_key,title").single();
-    if (error) { toast("Room creation failed: " + error.message); return; }
-    rooms[data.room_key] = data.title;
-    $("#roomDialog").close();
-    $("#roomInput").value = "";
-    addRoomCard(data.room_key, data.title);
-    await joinRoom(data.room_key);
-  }
-  async function createRoom(title) {
-    const clean = title.trim().slice(0, 48);
-    if (!clean) return;
-    if (!supabase) { toast("Set up Supabase before creating shared rooms."); return; }
-    const key = "room-" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 12) : Date.now().toString(36));
-    const { data, error } = await supabase.from("rooms").insert({ room_key: key, title: clean, created_by: username }).select("room_key,title").single();
-    if (error) { toast("Room creation failed: " + error.message); return; }
-    rooms[data.room_key] = data.title;
-    $("#roomDialog").close(); $("#roomInput").value = "";
-    addRoomCard(data.room_key, data.title);
-    await joinRoom(data.room_key);
-  }
-  $("#roomForm").addEventListener("submit", event => { event.preventDefault(); createRoom($("#roomInput").value); });
-  $("#profileButton").addEventListener("click", () => {
-    $("#nameInput").value = username;
-    $("#nameDialog").showModal();
-  });
-  $("#nameForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    username = $("#nameInput").value.trim().slice(0, 24) || "MikuFan";
-    localStorage.setItem("mikuverse:name", username);
-    $("#profileName").textContent = username;
+  $("#loadVideo").addEventListener("click",loadVideo);
+  $("#videoUrl").addEventListener("keydown",event=>{if(event.key==="Enter")loadVideo();});
+  $("#playToggle").addEventListener("click",()=>{if(!video){toast("Load a direct video first.");return;}video.paused?video.play().catch(()=>toast("Playback was blocked.")):video.pause();});
+  $("#fullscreenButton").addEventListener("click",()=>$("#videoFrame").requestFullscreen?.().catch(()=>{}));
+  $("#copyInvite").addEventListener("click",copyRoomLink);
+  $("#copyRoomLink")?.addEventListener("click",copyRoomLink);
+  window.addEventListener("hashchange",()=>{const key=new URLSearchParams(location.hash.slice(1)).get("room");if(key&&key!==activeRoom)joinRoom(key);});
+  $("#profileName").textContent=username;
   setConnection(false);
-  async function boot() {
-    if (supabase) {
-      const { data, error } = await supabase.from("rooms").select("room_key,title").order("created_at", { ascending: true });
-      if (!error && data) {
-        data.forEach(room => { rooms[room.room_key] = room.title; });
-        Object.entries(rooms).forEach(([key, title]) => {
-          if (!document.querySelector('[data-join="' + key + '"]')) addRoomCard(key, title);
-        });
-      } else if (error) { toast("Run the updated Supabase SQL to enable shared rooms."); console.warn(error); }
-    }
-    const linkedRoom = new URLSearchParams(location.hash.slice(1)).get("room");
-    await joinRoom(linkedRoom || "midnight");
-  }
-  window.addEventListener("hashchange", () => {
-    const key = new URLSearchParams(location.hash.slice(1)).get("room");
-    if (key && key !== activeRoom) joinRoom(key);
-  });
-  boot();
-  if (!localStorage.getItem("mikuverse:welcomed")) {
-    localStorage.setItem("mikuverse:welcomed", "1");
-    setTimeout(() => toast("Welcome to MikuVerse! Find your vibe ♡"), 650);
-  }
+  loadRoomDirectory();
 })();
