@@ -202,3 +202,59 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
  .playlist-add button{min-height:42px}
  .watch-footer{flex-wrap:wrap}
 }
+
+
+/* MIKUVERSE V2 — watch-first layout and readable live chat */
+.workspace{display:flex;flex-direction:column;gap:18px;margin-top:44px}
+.watch-panel{width:100%;padding:clamp(16px,2.4vw,28px)}
+.video-frame{height:auto;aspect-ratio:16/9;max-height:min(68vw,680px);min-height:260px}
+.video-source{max-width:980px}
+.video-source input{font-size:13px;padding:14px}
+.video-source button{font-size:12px;padding:0 20px}
+.watch-note{font-size:11px;line-height:1.6}
+.chat-panel{width:100%;min-height:620px;max-height:none;display:flex;flex-direction:column}
+.chat-header{padding:18px 22px}
+.chat-title{font-size:20px}
+.chat-header small{font-size:11px}
+.chat-messages{height:480px;max-height:65vh;min-height:320px;flex:none;padding:22px;gap:18px;scroll-behavior:smooth;overscroll-behavior:contain}
+.message{gap:12px;max-width:min(850px,90%)}
+.message-avatar{width:36px;height:36px;font-size:13px}
+.message-body{min-width:0;max-width:calc(100% - 48px)}
+.message-meta{gap:10px;margin-bottom:7px}
+.message-meta b{font-size:12px}
+.message-meta time{font-size:10px}
+.bubble{font-size:14px;line-height:1.65;padding:11px 15px;max-width:min(650px,75vw);border-radius:4px 16px 16px 16px}
+.own-message .bubble{border-radius:16px 4px 16px 16px}
+.reaction-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.reaction-chip{border:1px solid var(--line);background:#222943;border-radius:20px;padding:4px 8px;font-size:12px;cursor:pointer;color:#fff}
+.reaction-chip:hover,.reaction-chip.reacted{border-color:var(--cyan);background:#25424c}
+.sticker-bubble{background:transparent;border:0;padding:2px}
+.sticker-bubble img{max-width:130px;max-height:130px;object-fit:contain}
+.chat-compose{margin:0 18px;padding:10px;gap:10px}
+.chat-compose input{font-size:14px;padding:11px}
+.compose-tool,.send-button{width:42px;height:42px;font-size:18px}
+.chat-footnote{font-size:10px;padding:11px 22px 16px}
+.sticker-tray{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));max-height:190px;overflow:auto;padding:12px;margin:0 18px 10px}
+.sticker-tray button{min-height:42px}
+.new-messages{align-self:center;position:sticky;bottom:8px;margin:-52px auto 12px;z-index:5;border:1px solid #65dcd6;background:#203d49;color:#eaffff;border-radius:24px;padding:9px 16px;font-size:12px;cursor:pointer;box-shadow:0 6px 24px #0006}
+.new-messages[hidden]{display:none}
+.member-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.member-chip{display:inline-flex;align-items:center;gap:7px;background:#202741;border:1px solid var(--line);border-radius:20px;padding:6px 10px;font-size:10px;color:#dce7f5}
+.member-chip i{width:7px;height:7px;border-radius:50%;background:#65dca9;box-shadow:0 0 8px #65dca9}
+.host-badge{font-size:9px;letter-spacing:1px;color:#11182b;background:linear-gradient(90deg,#65e1dc,#ff91c0);border-radius:20px;padding:6px 10px;font-weight:900}
+.guest-notice{margin:12px 0 0;color:#9da9c5;font-size:11px}
+.host-controls{margin-top:16px;padding:16px;border:1px solid #75ddd633;border-radius:14px;background:#101528}
+.host-controls[hidden],.guest-notice[hidden],.host-badge[hidden]{display:none}
+.host-controls-title{font-size:10px;letter-spacing:2px;font-weight:900;color:var(--cyan);margin-bottom:12px}
+.host-controls-title span{color:var(--pink)}
+.playlist-add{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(200px,1.5fr) auto;gap:8px}
+.playlist-add input{min-width:0;background:#202741;border:1px solid var(--line);border-radius:9px;padding:11px;color:#fff;font-size:11px}
+.playlist-add button{border:0;border-radius:9px;background:linear-gradient(110deg,#5cdbd7,#9a9dff);color:#101629;font-weight:800;padding:0 14px;cursor:pointer}
+.playlist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.playlist li{display:flex;align-items:center;gap:8px;background:#1a2037;border-radius:8px;padding:5px 8px}
+.playlist-item{flex:1;text-align:left;background:transparent;border:0;color:#e4e9fb;padding:7px;font-size:11px;cursor:pointer}
+.playlist-item:disabled{cursor:default}
+.playlist-remove{border:0;background:transparent;color:#ff9bc4;font-size:20px;cursor:pointer}
+.playlist-empty{font-size:11px;color:#828ba9;padding:8px}
+.video-source button:disabled,.video-source input:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:700px){.video-frame{min-height:210px}.chat-messages{height:420px;min-height:300px;padding:15px}.bubble{font-size:13px;max-width:78vw}.playlist-add{grid-template-columns:1fr}.playlist-add button{min-height:42px}.watch-footer{flex-wrap:wrap}}
