@@ -36,3 +36,8 @@ body{background:radial-gradient(ellipse at 18% 8%,#10344255,transparent 34%),rad
 .button-primary{box-shadow:0 8px 28px #64dcd633,0 0 0 1px #b4fff633 inset}
 @media(max-width:850px){.hero-art.character-gallery{height:400px}}
 @media(max-width:620px){.hero-art.character-gallery{height:310px}.character-portrait{height:92%;width:48%}.miku-portrait{left:0;top:0}.teto-portrait{right:0;top:5%}.character-portrait figcaption{font-size:7px;letter-spacing:1px;padding:6px 9px}}
+
+.character-sticker{height:76px;display:grid;place-items:center;overflow:hidden;padding:4px!important}
+.character-sticker img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
+.sticker-image{width:112px;height:112px;object-fit:contain;display:block;filter:drop-shadow(0 8px 14px #0008)}
+.sticker-message:has(.sticker-image){flex-direction:column;align-items:flex-start;gap:4px}
