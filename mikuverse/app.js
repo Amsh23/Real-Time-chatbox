@@ -13,6 +13,12 @@
     "https://piapro.net/intl/images/official_cos_miku.jpg",
     "https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png"
   ];
+  const quickReactions = ["💙","💖","😂","✨","🔥"];
+  const reactionCounts = new Map();
+  let ffmpegInstance = null;
+  let playbackObjectUrl = null;
+  let mkvFallbackAttempted = false;
+  let lastSyncAt = 0;
   let activeRoom = "midnight";
   let username = localStorage.getItem("mikuverse:name") || "MikuFan";
   let channel = null;
@@ -93,6 +99,20 @@
       bubble.className = "bubble";
       bubble.textContent = message.content;
       body.append(meta, bubble);
+      const reactions = document.createElement("div");
+      reactions.className = "reaction-row";
+      reactions.dataset.reactionFor = String(message.id || ("local-" + Date.now() + "-" + Math.random()));
+      quickReactions.forEach(emoji => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "reaction-chip";
+        chip.dataset.react = emoji;
+        chip.dataset.messageId = reactions.dataset.reactionFor;
+        chip.textContent = emoji;
+        reactions.append(chip);
+      });
+      body.append(reactions);
+      node.dataset.messageId = reactions.dataset.reactionFor;
       node.append(avatar, body);
     }
     $("#messages .empty-chat")?.remove();
@@ -161,6 +181,7 @@
       .on("postgres_changes", {event:"INSERT",schema:"public",table:"messages",filter:"room_key=eq." + activeRoom}, payload => renderMessage(payload.new))
       .on("presence", {event:"sync"}, updatePresence)
       .on("broadcast", {event:"watch"}, ({payload}) => applyRemoteWatch(payload))
+      .on("broadcast", {event:"reaction"}, ({payload}) => applyReaction(payload, false))
       .subscribe(async status => {
         if (status === "SUBSCRIBED") {
           setConnection(true);
@@ -215,6 +236,87 @@
   function clearVideo() {
     if (video) { video.pause(); video.remove(); video = null; }
     $("#videoFrame iframe")?.remove();
+    if (playbackObjectUrl) { URL.revokeObjectURL(playbackObjectUrl); playbackObjectUrl = null; }
+    mkvFallbackAttempted = false;
+  }
+
+  function applyReaction(payload, broadcast = true) {
+    if (!payload || !payload.messageId || !quickReactions.includes(payload.emoji)) return;
+    const key = String(payload.messageId) + ":" + payload.emoji;
+    reactionCounts.set(key, (reactionCounts.get(key) || 0) + 1);
+    const row = document.querySelector('[data-reaction-for="' + CSS.escape(String(payload.messageId)) + '"]');
+    if (row) {
+      const button = row.querySelector('[data-react="' + payload.emoji + '"]');
+      if (button) {
+        const count = reactionCounts.get(key);
+        button.innerHTML = payload.emoji + (count > 1 ? '<b>' + count + '</b>' : '');
+        button.classList.add("reacted");
+      }
+    }
+    if (broadcast && channel) channel.send({type:"broadcast",event:"reaction",payload:{...payload,nickname:username}});
+  }
+
+  async function decodeSourceUrl(raw) {
+    const input = new URL(raw);
+    if (!/nineanime\.ir$/i.test(input.hostname) || !input.pathname.toLowerCase().includes("download")) return input.href;
+    const encoded = input.searchParams.get("file");
+    if (!encoded) return input.href;
+    try {
+      const bytes = Uint8Array.from(atob(encoded.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+      const decoded = new TextDecoder().decode(bytes);
+      const direct = new URL(decoded);
+      if (direct.protocol === "https:" || direct.protocol === "http:") return direct.href;
+    } catch (error) { console.warn("Could not decode download wrapper:", error); }
+    return input.href;
+  }
+
+  async function transcodeMkvInBrowser(sourceUrl, targetVideo) {
+    const status = $("#watchStatus");
+    if (mkvFallbackAttempted) return;
+    mkvFallbackAttempted = true;
+    toast("MKV detected. Trying browser-side compatibility conversion…");
+    if (status) status.textContent = "Preparing MKV compatibility engine… this may use substantial memory.";
+    try {
+      const response = await fetch(sourceUrl, {mode:"cors", credentials:"omit"});
+      if (!response.ok) throw new Error("Source returned HTTP " + response.status);
+      const length = Number(response.headers.get("content-length") || 0);
+      if (length > 1200 * 1024 * 1024) throw new Error("This file is too large for safe in-browser conversion (over 1.2 GB).");
+      const sourceBytes = new Uint8Array(await response.arrayBuffer());
+      if (sourceBytes.byteLength > 1200 * 1024 * 1024) throw new Error("This file is too large for safe in-browser conversion.");
+      if (status) status.textContent = "Loading FFmpeg and converting the episode locally… keep this tab open.";
+      if (!ffmpegInstance) {
+        const [{FFmpeg},{toBlobURL}] = await Promise.all([
+          import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"),
+          import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js")
+        ]);
+        ffmpegInstance = new FFmpeg();
+        ffmpegInstance.on("progress", ({progress}) => {
+          if (status) status.textContent = "Converting MKV locally… " + Math.max(0,Math.min(100,Math.round(progress*100))) + "%";
+        });
+        const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+        await ffmpegInstance.load({
+          coreURL: await toBlobURL(base + "/ffmpeg-core.js","text/javascript"),
+          wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm","application/wasm")
+        });
+      }
+      await ffmpegInstance.writeFile("miku-input.mkv", sourceBytes);
+      const code = await ffmpegInstance.exec(["-i","miku-input.mkv","-c:v","libx264","-preset","ultrafast","-crf","24","-c:a","aac","-b:a","128k","-movflags","+faststart","miku-output.mp4"]);
+      if (code !== 0) throw new Error("FFmpeg could not decode this MKV's codecs.");
+      const output = await ffmpegInstance.readFile("miku-output.mp4");
+      if (playbackObjectUrl) URL.revokeObjectURL(playbackObjectUrl);
+      playbackObjectUrl = URL.createObjectURL(new Blob([output.buffer],{type:"video/mp4"}));
+      targetVideo.src = playbackObjectUrl;
+      targetVideo.load();
+      if (status) status.textContent = "MKV compatibility conversion complete on this device. Other room members will process their own copy.";
+      toast("MKV is ready to play on this device ♡");
+      try { await targetVideo.play(); } catch {}
+      await ffmpegInstance.deleteFile("miku-input.mkv").catch(()=>{});
+      await ffmpegInstance.deleteFile("miku-output.mp4").catch(()=>{});
+    } catch (error) {
+      console.error("MKV browser conversion failed:",error);
+      if (status) status.textContent = "This source blocks browser access or needs a server-side transcoder. Try a direct link that allows CORS. " + error.message;
+      toast("Could not convert this MKV in the browser: " + error.message);
+    }
   }
   async function persistWatchState(action) {
     if (!db || !video || !videoSource) return;
@@ -225,24 +327,31 @@
   }
   async function applyRemoteWatch(payload) {
     if (!payload || payload.sender === username) return;
-    if (payload.source_url && payload.source_url !== videoSource) {
-      loadVideo(payload.source_url,false);
-      if (!video) return;
-    }
+    if (payload.source_url && payload.source_url !== videoSource) loadVideo(payload.source_url,false);
     if (!video) return;
-    if (Number.isFinite(Number(payload.playback_time)) && Math.abs(video.currentTime-Number(payload.playback_time))>1.25) {
-      try { video.currentTime=Number(payload.playback_time); } catch {}
-    }
-    applyingRemoteWatch=true;
-    if (payload.action==="play" || payload.is_playing===true) video.play().catch(()=>{}).finally(()=>{applyingRemoteWatch=false;});
-    else if (payload.action==="pause" || payload.is_playing===false) { video.pause(); applyingRemoteWatch=false; }
-    else applyingRemoteWatch=false;
+    const target = video;
+    const sync = async () => {
+      if (target !== video) return;
+      applyingRemoteWatch = true;
+      const desired = Number(payload.playback_time || 0);
+      if (Number.isFinite(desired) && Math.abs(target.currentTime-desired)>1.25) {
+        try { target.currentTime = desired; } catch {}
+      }
+      if (payload.action === "play" || payload.is_playing === true) {
+        try { await target.play(); } catch (error) { toast("Tap play once to allow synchronized playback."); }
+      } else if (payload.action === "pause" || payload.is_playing === false) target.pause();
+      applyingRemoteWatch = false;
+    };
+    if (target.readyState >= 1) await sync();
+    else target.addEventListener("loadedmetadata",sync,{once:true});
   }
-  function loadVideo(source, announce=true) {
+  async function loadVideo(source, announce=true) {
     const raw=String(source || $("#videoUrl").value || "").trim();
     let url;
     try { url=new URL(raw); } catch { toast("Enter a valid video URL."); return; }
     if (!["http:","https:"].includes(url.protocol)) { toast("Only HTTP and HTTPS links are supported."); return; }
+    try { url = new URL(await decodeSourceUrl(url.href)); } catch (error) { console.warn(error); }
+    $("#videoUrl").value=url.href;
     const youtubeId=url.hostname==="youtu.be"?url.pathname.slice(1):url.hostname.endsWith("youtube.com")?url.searchParams.get("v"):null;
     if (youtubeId) {
       toast("YouTube embeds can load, but their native playback controls cannot yet be synchronized.");
@@ -264,7 +373,20 @@
     v.addEventListener("play",()=>{ $("#playState").textContent="● PLAYING"; if(announce && !applyingRemoteWatch) persistWatchState("play"); });
     v.addEventListener("pause",()=>{ $("#playState").textContent="● PAUSED"; if(announce && !applyingRemoteWatch) persistWatchState("pause"); });
     v.addEventListener("seeked",()=>{ if(announce && !applyingRemoteWatch) persistWatchState("seek"); });
-    v.addEventListener("timeupdate",()=>{$("#videoTime").textContent=new Date(v.currentTime*1000).toISOString().slice(14,19)});
+    v.addEventListener("timeupdate",()=>{
+      const seconds=Math.max(0,Math.floor(v.currentTime||0));
+      $("#videoTime").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+      if(announce && !applyingRemoteWatch && !v.paused && Date.now()-lastSyncAt>3500) {
+        lastSyncAt=Date.now();
+        persistWatchState("heartbeat");
+      }
+    });
+    v.addEventListener("error",()=>{
+      const looksMkv=/\.mkv(?:$|[?#])/i.test(url.pathname+url.search) || /\.mkv/i.test(url.searchParams.get("name")||"");
+      if(looksMkv && !mkvFallbackAttempted) transcodeMkvInBrowser(url.href,v);
+      else if($("#watchStatus")) $("#watchStatus").textContent="The source could not be played. It may block CORS, byte-range requests, or browser playback.";
+    });
+    v.addEventListener("loadedmetadata",()=>{mkvFallbackAttempted=false;});
     $("#videoFrame").append(v);
     video=v; videoSource=url.href; $("#videoUrl").value=url.href;
     $("#videoFrame .video-placeholder")?.remove();
@@ -286,6 +408,11 @@
     }
   }
 
+  $("#messages").addEventListener("click",event=>{
+    const button=event.target.closest("[data-react][data-message-id]");
+    if(!button) return;
+    applyReaction({messageId:button.dataset.messageId,emoji:button.dataset.react,nickname:username},true);
+  });
   $("#chatForm").addEventListener("submit",event=>{event.preventDefault();sendMessage($("#messageInput").value,"text");});
   $("#stickerToggle").addEventListener("click",()=>{$("#stickerTray").hidden=!$("#stickerTray").hidden;});
   $("#stickerTray").addEventListener("click",event=>{const b=event.target.closest("[data-sticker]");if(b){sendMessage(b.dataset.sticker,"sticker");$("#stickerTray").hidden=true;}});
@@ -306,7 +433,7 @@
   });
   $("#loadVideo").addEventListener("click",()=>loadVideo());
   $("#videoUrl").addEventListener("keydown",event=>{if(event.key==="Enter")loadVideo();});
-  $("#playToggle").addEventListener("click",()=>{if(!video){toast("Load a direct MP4/WebM video first.");return;}video.paused?video.play().catch(()=>toast("Playback was blocked.")):video.pause();});
+  $("#playToggle").addEventListener("click",()=>{if(!video){toast("Paste a playable video source first.");return;}video.paused?video.play().catch(()=>toast("Playback was blocked.")):video.pause();});
   $("#fullscreenButton").addEventListener("click",()=>$("#videoFrame").requestFullscreen?.().catch(()=>{}));
   $("#copyInvite").addEventListener("click",copyRoomLink);
   $("#copyRoomLink")?.addEventListener("click",copyRoomLink);
