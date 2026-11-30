@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101326">
+  <meta name="theme-color" content="#081522">
   <meta name="description" content="MikuVerse — a cozy anime watch party and realtime chat space inspired by Miku and Teto.">
-  <title>MikuVerse — Watch, Chat, Vibe</title>
+  <title>MikuVerse ✦ Anime Watch Party</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="MikuVerse home"><span class="brand-mark">初</span><span>MIKU<span class="brand-accent">VERSE</span><small>WATCH • CHAT • REPEAT</small></span></a>
     <nav class="topnav"><a class="active" href="#watch">Discover</a><a href="#chat">Chat room</a><a href="#about">About</a></nav>
@@ -23,9 +23,9 @@
   <main class="shell">
     <section class="hero">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse"></span> YOUR LITTLE CORNER OF THE INTERNET</div>
-        <h1>Same screen.<br><span class="gradient-text">Same moment.</span><br>Better together.</h1>
-        <p>Find your people, send a silly sticker, and make every episode a shared memory.</p>
+        <div class="eyebrow"><span class="pulse"></span> みくばーす · YOUR ANIME HIDEOUT</div>
+        <h1>Enter the<br><span class="gradient-text">anime universe.</span><br>Stay together.</h1>
+        <p>One room, one episode, endless reactions. Watch together, spam cute stickers, and make tonight legendary.</p>
         <div class="hero-buttons"><a class="button button-primary" href="#watch">Explore rooms <span>↗</span></a><button class="button button-ghost" id="quickJoin">Join the lounge <span>✦</span></button></div>
         <div class="hero-stats"><div><strong id="onlineCount">0</strong><span>in the vibe</span></div><div class="stat-divider"></div><div><strong>∞</strong><span>episodes to go</span></div><div class="stat-divider"></div><div class="tiny-faces"><span>REAL PEOPLE · REAL TIME</span></div></div>
       </div>
@@ -48,25 +48,25 @@
       <div class="watch-panel">
         <div class="panel-heading"><div><div class="eyebrow">NOW IN THE ROOM</div><h2 id="activeRoomTitle">Midnight Anime Club</h2></div><span class="room-live"><i></i> LIVE ROOM</span></div>
         <div class="video-frame" id="videoFrame">
-          <div class="video-glow"></div><div class="video-placeholder"><div class="play-orb" id="playToggle">▶</div><span class="video-label">YOUR WATCH PARTY STARTS HERE</span><small>Paste a video URL below to share a playable source</small></div>
+          <div class="video-glow"></div><div class="video-placeholder"><div class="play-orb" id="playToggle">▶</div><span class="video-label">YOUR NEXT EPISODE STARTS HERE</span><small>MP4, WebM and compatible MKV sources · one shared room</small></div>
           <div class="video-controls"><span id="playState">● READY</span><span id="videoTime">00:00</span><button id="fullscreenButton" title="Fullscreen">⛶</button></div>
         </div>
         <div class="video-source"><input id="videoUrl" type="url" placeholder="Paste a direct video URL or embed link…" aria-label="Video URL"><button id="loadVideo">Load video ↗</button></div>
-        <p class="watch-note">Only share videos you have the right to stream. External platforms may restrict embedding.</p>
+        <p class="watch-note" id="watchStatus">MKV compatibility fallback is available when the source permits browser access. External links may block playback or conversion.</p>
         <div class="watch-footer"><div class="watch-avatars" id="watchAvatars"></div><span><strong id="watchingCount">0</strong> people here</span><button id="copyInvite" class="invite-button">Copy invite link ⧉</button></div>
       </div>
 
       <aside class="chat-panel">
-        <div class="chat-header"><div><span class="chat-title">Room chat <span class="chat-spark">✦</span></span><small id="chatRoomLabel"># midnight-anime-club</small></div><button class="icon-button" id="copyRoomLink" title="Copy room link">↗</button></div>
+        <div class="chat-header"><div><span class="chat-title">Miku's chat lounge <span class="chat-spark">✦</span></span><small id="chatRoomLabel"># midnight-anime-club · be nice, senpai ♡</small></div><span class="chat-live-pill">LIVE</span><button class="icon-button" id="copyRoomLink" title="Copy room link">↗</button></div>
         <div class="chat-messages" id="messages" aria-live="polite">
           <div class="empty-chat"><span>✦</span><b>Your room, your moment.</b><small>Be the first to say hello.</small></div>
         </div>
         
-        <div class="sticker-tray" id="stickerTray" hidden>
-          <button class="character-sticker" data-sticker="https://piapro.net/intl/images/official_cos_miku.jpg" aria-label="Send Miku sticker"><img src="https://piapro.net/intl/images/official_cos_miku.jpg" alt="Hatsune Miku sticker"></button><button class="character-sticker" data-sticker="https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png" aria-label="Send Teto sticker"><img src="https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png" alt="Kasane Teto sticker"></button><button data-sticker="🩵">🩵</button><button data-sticker="🎤">🎤</button><button data-sticker="🍓">🍓</button><button data-sticker="🌸">🌸</button><button data-sticker="✨">✨</button><button data-sticker="🐈">🐈</button><button data-sticker="💿">💿</button><button data-sticker="🫶">🫶</button><button data-sticker="🎀">🎀</button><button data-sticker="💚">💚</button>
+        <div class="sticker-tray" id="stickerTray" hidden><div class="sticker-heading">MIKU & TETO REACTION PACK <span>♡</span></div>
+          <button class="character-sticker" data-sticker="https://piapro.net/intl/images/official_cos_miku.jpg" aria-label="Send Miku sticker"><img src="https://piapro.net/intl/images/official_cos_miku.jpg" alt="Hatsune Miku sticker"></button><button class="character-sticker" data-sticker="https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png" aria-label="Send Teto sticker"><img src="https://kasaneteto.jp/assets/download/illust-logo/official_illust_teto_new.png" alt="Kasane Teto sticker"></button><button data-sticker="🩵">🩵</button><button data-sticker="🎤">🎤</button><button data-sticker="🍓">🍓</button><button data-sticker="🌸">🌸</button><button data-sticker="✨">✨</button><button data-sticker="🐈">🐈</button><button data-sticker="💿">💿</button><button data-sticker="🫶">🫶</button><button data-sticker="🎀">🎀</button><button data-sticker="💚">💚</button><button data-sticker="🥹">🥹</button><button data-sticker="😳">😳</button><button data-sticker="😭">😭</button><button data-sticker="🤝">🤝</button><button data-sticker="💫">💫</button><button data-sticker="🎧">🎧</button><button data-sticker="🍡">🍡</button><button data-sticker="⚡">⚡</button><button data-sticker="🌈">🌈</button>
         </div>
-        <form class="chat-compose" id="chatForm"><button type="button" class="compose-tool" id="stickerToggle" title="Stickers">☺</button><input id="messageInput" maxlength="800" autocomplete="off" placeholder="Say something nice…" aria-label="Write a message"><button type="submit" class="send-button" aria-label="Send message">➤</button></form>
-        <div class="chat-footnote"><span>♡ be kind to each other</span><span>ENTER to send</span></div>
+        <form class="chat-compose" id="chatForm"><button type="button" class="compose-tool" id="stickerToggle" title="Stickers">☺</button><input id="messageInput" maxlength="800" autocomplete="off" placeholder="Say something cute, senpai…" aria-label="Write a message"><button type="submit" class="send-button" aria-label="Send message">➤</button></form>
+        <div class="chat-footnote"><span>♡ be kind · react to messages</span><span>ENTER TO SEND</span></div>
       </aside>
     </section>
 
