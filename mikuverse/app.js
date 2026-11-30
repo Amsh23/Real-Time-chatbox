@@ -91,6 +91,8 @@
         toast("Could not sync. Saved on this device.");
         saveLocalMessage(message);
         renderMessage(message);
+      } else {
+        renderMessage(message);
       }
     } else {
       saveLocalMessage(message);
