@@ -57,3 +57,85 @@ body{background:radial-gradient(ellipse at 18% 8%,#10344255,transparent 34%),rad
 .chat-messages{height:clamp(300px,48vh,620px);max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .chat-header{position:sticky;top:0;z-index:2}
 @media(max-width:700px){.workspace{margin-top:32px}.watch-panel,.chat-panel{padding:14px}.video-frame{min-height:190px}.chat-messages{height:48vh;min-height:280px}.video-source{display:flex;flex-direction:column}.video-source input,.video-source button{width:100%}}
+
+
+/* === MIKUVERSE NEON ANIME REDESIGN === */
+:root{--bg:#071321;--panel:#101d31;--panel2:#172842;--line:rgba(143,231,242,.16);--text:#f4fbff;--muted:#91a9c2;--cyan:#62f4e5;--pink:#ff80bb;--violet:#a995ff;--radius:24px}
+body{background:radial-gradient(ellipse at 12% 2%,#0d596044,transparent 35%),radial-gradient(ellipse at 94% 22%,#8d326044,transparent 31%),linear-gradient(145deg,#071321,#0b1023 58%,#160f29);font-family:'DM Sans',sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.15;background-image:linear-gradient(#8ce8f00b 1px,transparent 1px),linear-gradient(90deg,#8ce8f00b 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 82%)}
+.ambient-a{background:#1ee9db;opacity:.2}.ambient-b{background:#f24b9e;opacity:.18}.ambient-c{position:fixed;pointer-events:none;z-index:-1;width:380px;height:380px;right:28%;bottom:-230px;background:#7657ff;filter:blur(125px);opacity:.16;border-radius:50%}
+.topbar{background:#071321d9;border-bottom:1px solid #6bece52a;box-shadow:0 12px 40px #0005}
+.brand-mark{border-radius:14px 14px 14px 5px;background:linear-gradient(145deg,#65f4e7,#b1a0ff 70%,#ff91c6);box-shadow:0 0 28px #56e8df55}
+.brand-accent{color:#7df6eb}
+.hero{min-height:590px}
+.hero-copy{position:relative}
+.hero-copy:before{content:"MIKUVERSE / 01";display:block;color:#ff8fbe;font:700 9px Outfit;letter-spacing:3px;margin:0 0 15px}
+.hero h1{font-size:clamp(46px,5.6vw,74px);text-shadow:0 12px 40px #0006}
+.gradient-text{background:linear-gradient(100deg,#67f5e7 4%,#a7a0ff 53%,#ff83bc 92%);background-clip:text}
+.hero-copy>p{color:#afc4d9}
+.hero-art{filter:saturate(1.12)}
+.character-portrait:before{border-color:#7beee044;box-shadow:0 0 75px #59e6dd22,inset 0 0 35px #fff1}
+.character-portrait img{filter:drop-shadow(0 18px 26px #000a)}
+.floating-note{border-color:#86f4ec33;background:#101d31d9;box-shadow:0 12px 35px #0007}
+.section-head h2,.panel-heading h2{letter-spacing:-.6px}
+.room-card,.watch-panel,.chat-panel{background:linear-gradient(145deg,#14243aee,#0e192bee);border-color:#83e9e51f;box-shadow:0 18px 55px #0003,inset 0 1px #ffffff08}
+.room-card{border-radius:20px}
+.room-card:hover{border-color:#69f1e77a;box-shadow:0 22px 50px #0005,0 0 30px #4de8dc12}
+.room-art{isolation:isolate}
+.art-cyan{background:radial-gradient(ellipse at 70% 40%,#20a8a9,#183955 50%,#101a32)}
+.art-pink{background:radial-gradient(ellipse at 70% 40%,#bd4d8c,#57294f 50%,#211a36)}
+.art-violet{background:radial-gradient(ellipse at 70% 40%,#7464c9,#34336e 50%,#171a35)}
+.join-room,.invite-button,.video-source button{border-color:#78e8e433;background:linear-gradient(135deg,#20394b,#272442);transition:.2s}
+.join-room:hover,.invite-button:hover,.video-source button:hover{border-color:#6cf4e5;box-shadow:0 0 22px #55e9dd22}
+.workspace{gap:20px}
+.watch-panel{padding:24px}
+.panel-heading{margin-bottom:20px}
+.room-live{color:#8bf4d0;background:#45dba515;border-color:#65e8b533}
+.video-frame{border:1px solid #6be9e533;border-radius:18px;background:radial-gradient(ellipse at 50% 35%,#164b62,#10182e 65%);box-shadow:inset 0 0 70px #0005,0 14px 45px #0005}
+.video-frame video,.video-frame iframe{border-radius:17px}
+.play-orb{background:linear-gradient(135deg,#62f5e5,#b09aff 62%,#ff8cbe);box-shadow:0 0 0 12px #80e5df12,0 0 55px #68dedb66}
+.video-source input,.modal input{background:#091629;border-color:#74e9e52b;border-radius:12px;padding:13px 15px;font-size:12px}
+.video-source button{border-radius:12px;padding:0 18px}
+.watch-note{line-height:1.6;color:#8da5be}
+.chat-panel{overflow:hidden;border-radius:22px}
+.chat-header{background:linear-gradient(100deg,#172e42,#241d3c);border-bottom-color:#78e8e522;padding:19px 22px}
+.chat-title{font-size:18px;letter-spacing:.1px}
+.chat-spark{color:var(--pink);text-shadow:0 0 14px #ff80bb99}
+.chat-live-pill{font-size:8px;letter-spacing:1.5px;color:#7af2d4;border:1px solid #6ee9c733;background:#62e8c711;border-radius:20px;padding:5px 8px}
+.chat-messages{padding:20px 22px;gap:17px;scrollbar-color:#3a6680 transparent}
+.message{gap:11px;animation:messageIn .24s ease both}
+@keyframes messageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.message-avatar{width:34px;height:34px;border:1px solid #ffffff22;box-shadow:0 5px 14px #0004}
+.message-meta b{font-size:11px;color:#e8faff}
+.message-meta time{font-size:9px}
+.bubble{font-size:12px;line-height:1.65;color:#e0edf8;background:linear-gradient(135deg,#1d354d,#20233f);border:1px solid #80dfe51b;border-radius:4px 15px 15px 15px;padding:10px 13px;max-width:min(620px,78vw)}
+.own-message .bubble{background:linear-gradient(135deg,#16494b,#303052);border-color:#66f0e52e;border-radius:15px 4px 15px 15px}
+.reaction-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.reaction-chip{border:1px solid #8be8e522;background:#102239;color:#cde7f2;border-radius:20px;padding:3px 8px;font-size:11px;cursor:pointer;transition:.18s}
+.reaction-chip:hover{transform:translateY(-2px);border-color:#ff8fbe;background:#35233d}
+.reaction-chip b{font-size:9px;color:#8ef3e6;margin-left:3px}
+.sticker-message{margin-left:42px;gap:10px;animation:stickerPop .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes stickerPop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
+.sticker-message>span:first-child{font-size:43px;filter:drop-shadow(0 8px 12px #0007)}
+.sticker-image{width:105px;height:105px;object-fit:contain;filter:drop-shadow(0 8px 14px #0007)}
+.sticker-caption{font-size:9px;color:#8da8c2}
+.sticker-tray{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:0 18px 10px;padding:12px;background:#091629;border-color:#7eeae522;border-radius:16px}
+.sticker-heading{grid-column:1/-1;color:#83eee5;font:800 9px Outfit;letter-spacing:1.6px;padding:2px 3px 7px}
+.sticker-heading span{color:#ff88ba}
+.sticker-tray button{min-height:44px;background:linear-gradient(145deg,#1b3449,#292344);border:1px solid #8de7e51a;border-radius:12px;font-size:23px;transition:.18s}
+.sticker-tray button:hover{transform:translateY(-3px) rotate(-4deg);background:#29445a;border-color:#ff89bd77;box-shadow:0 7px 18px #0004}
+.sticker-tray .character-sticker{padding:3px;overflow:hidden}
+.character-sticker img{width:100%;height:42px;object-fit:contain}
+.chat-compose{margin:0 18px;background:#091629;border-color:#6fe6df33;border-radius:15px;padding:8px}
+.compose-tool{width:37px;height:37px;background:linear-gradient(135deg,#ff8fbd,#aa9cff);color:#17162b;font-size:20px}
+.chat-compose input{font-size:12px;padding:9px}
+.send-button{width:37px;height:37px;border-radius:11px}
+.chat-footnote{padding:11px 22px 15px;color:#819ab3}
+.bottom-banner{border-color:#71e9e433;background:linear-gradient(110deg,#123a43,#252344 70%,#42243f);box-shadow:0 18px 50px #0003}
+.button-primary{background:linear-gradient(105deg,#63f0e4,#a99aff 66%,#ff91c2);box-shadow:0 8px 30px #65e9df30}
+.button-primary:hover{box-shadow:0 10px 34px #ff8cbd35}
+.modal{background:linear-gradient(145deg,#14243a,#1e1b35);border-color:#7bece544}
+.toast{background:#13263b;border-color:#77e9e544;box-shadow:0 12px 40px #0008}
+.video-frame:fullscreen{max-height:none;aspect-ratio:auto}
+@media(max-width:700px){.hero{min-height:0}.hero-copy:before{margin-bottom:10px}.hero h1{font-size:46px}.watch-panel{padding:15px}.sticker-tray{grid-template-columns:repeat(5,minmax(0,1fr));margin:0 12px 9px}.chat-header{padding:16px}.chat-messages{padding:15px}.bubble{max-width:76vw}.bottom-banner{gap:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
